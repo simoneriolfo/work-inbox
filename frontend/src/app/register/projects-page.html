@@ -1,0 +1,92 @@
+<div class="page-head"><h1>Progetti</h1></div>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+<div class="detail-grid">
+  <section class="panel">
+    <div class="section-head"><h2>Registro progetti</h2></div>
+    @if (projects.isLoading()) {
+      <p role="status">Caricamento dei progetti…</p>
+    } @else if (projects.error()) {
+      <p class="error" role="alert">{{ apiError(projects.error()) }}</p>
+      <button type="button" class="button" (click)="projects.reload()">Riprova</button>
+    } @else if (projects.hasValue()) {
+      <form class="catalog-form" (submit)="saveProject($event)">
+        <label>Nome del nuovo progetto<input name="name" maxlength="100" required /></label>
+        <label>Descrizione<textarea name="description" rows="2" maxlength="8000"></textarea></label>
+        <button type="submit" class="button primary" [disabled]="saving()">Crea progetto</button>
+      </form>
+      @for (project of projects.value(); track project.id) {
+        <details class="catalog-item">
+          <summary>
+            {{ project.name }}
+            @if (project.archived_at) {
+              <span class="tag">Archiviato</span>
+            }
+          </summary>
+          <form class="catalog-form" (submit)="saveProject($event, project)">
+            <label>Nome<input name="name" maxlength="100" required [value]="project.name" /></label>
+            <label
+              >Descrizione<textarea
+                name="description"
+                rows="2"
+                maxlength="8000"
+                [value]="project.description ?? ''"
+              ></textarea>
+            </label>
+            <div class="actions">
+              <button type="submit" class="button" [disabled]="saving()">Salva progetto</button>
+              <button
+                type="button"
+                class="button"
+                [disabled]="saving()"
+                (click)="toggleArchive(project)"
+              >
+                {{ project.archived_at ? 'Ripristina' : 'Archivia' }}
+              </button>
+            </div>
+          </form>
+        </details>
+      } @empty {
+        <p class="empty-message">
+          Nessun progetto. Le attività senza progetto sono Da classificare.
+        </p>
+      }
+    }
+  </section>
+  <section class="panel">
+    <div class="section-head"><h2>Etichette</h2></div>
+    @if (labels.isLoading()) {
+      <p role="status">Caricamento delle etichette…</p>
+    } @else if (labels.error()) {
+      <p class="error" role="alert">{{ apiError(labels.error()) }}</p>
+      <button type="button" class="button" (click)="labels.reload()">Riprova</button>
+    } @else if (labels.hasValue()) {
+      <form class="catalog-form" (submit)="saveLabel($event)">
+        <label>Nome della nuova etichetta<input name="name" maxlength="60" required /></label>
+        <button type="submit" class="button primary" [disabled]="saving()">Crea etichetta</button>
+      </form>
+      @for (label of labels.value(); track label.id) {
+        <details class="catalog-item">
+          <summary>{{ label.name }}</summary>
+          <form class="catalog-form" (submit)="saveLabel($event, label)">
+            <label>Nome<input name="name" maxlength="60" required [value]="label.name" /></label>
+            <div class="actions">
+              <button type="submit" class="button" [disabled]="saving()">Salva etichetta</button>
+              <button
+                type="button"
+                class="danger-button"
+                [disabled]="saving()"
+                (click)="deleteLabel(label)"
+              >
+                Rimuovi
+              </button>
+            </div>
+          </form>
+        </details>
+      } @empty {
+        <p class="empty-message">Nessuna etichetta disponibile.</p>
+      }
+    }
+  </section>
+</div>

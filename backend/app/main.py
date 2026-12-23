@@ -1,0 +1,63 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError, OperationalError
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from app.api.catalog import router as catalog_router
+from app.api.health import router as health_router
+from app.api.tasks import router as tasks_router
+from app.core.config import Settings
+from app.db.engine import create_sqlite_engine
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings if settings is not None else Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        engine = create_sqlite_engine(settings.database_path)
+        app.state.engine = engine
+        try:
+            yield
+        finally:
+            engine.dispose()
+
+    app = FastAPI(title="Work Inbox", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    app.state.timezone = settings.timezone
+
+    @app.middleware("http")
+    async def protect_local_responses(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request: Request, error: RequestValidationError):
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": "invalid_request",
+                "fields": [list(issue["loc"]) for issue in error.errors()],
+            },
+        )
+
+    @app.exception_handler(IntegrityError)
+    async def conflict(_request: Request, _error: IntegrityError):
+        return JSONResponse(status_code=409, content={"detail": "data_conflict"})
+
+    @app.exception_handler(OperationalError)
+    async def database_unavailable(_request: Request, _error: OperationalError):
+        return JSONResponse(status_code=503, content={"detail": "database_unavailable"})
+
+    app.include_router(health_router)
+    app.include_router(catalog_router)
+    app.include_router(tasks_router)
+    return app

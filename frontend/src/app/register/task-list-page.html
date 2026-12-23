@@ -1,0 +1,223 @@
+<div class="page-head">
+  <div>
+    <h1>{{ waiting() ? 'In attesa' : 'Attività' }}</h1>
+    <p class="muted">{{ zone() }}</p>
+  </div>
+  <div class="actions">
+    @if (waiting()) {
+      <a class="button" routerLink="/attivita">Tutte le attività</a>
+    } @else {
+      <a class="button" routerLink="/attivita/in-attesa">In attesa</a>
+      <a
+        class="button"
+        [routerLink]="[]"
+        [queryParams]="{ nuova: 'nota' }"
+        queryParamsHandling="merge"
+        >Importa nota</a
+      >
+      <a
+        class="button primary"
+        [routerLink]="[]"
+        [queryParams]="{ nuova: 'attivita' }"
+        queryParamsHandling="merge"
+        >Nuova attività</a
+      >
+    }
+  </div>
+</div>
+
+@if (!waiting() && mode(); as currentMode) {
+  <section class="panel quick-add">
+    <div class="section-head">
+      <h2>{{ currentMode === 'nota' ? 'Importa nota manuale' : 'Aggiungi attività' }}</h2>
+      <a [routerLink]="[]" [queryParams]="{ nuova: null }" queryParamsHandling="merge">Chiudi</a>
+    </div>
+    @if (currentMode === 'nota') {
+      <p class="muted">
+        Il titolo che inserisci diventa l’attività e il testo viene salvato nella cronologia.
+      </p>
+    }
+    <form (submit)="create($event)">
+      <div class="form-grid">
+        <label>Titolo<input name="title" maxlength="200" required /></label>
+        <label
+          >Progetto
+          <select name="project_id">
+            <option value="">Da classificare</option>
+            @if (projects.hasValue()) {
+              @for (project of projects.value(); track project.id) {
+                @if (!project.archived_at) {
+                  <option [value]="project.id">{{ project.name }}</option>
+                }
+              }
+            }
+          </select>
+        </label>
+        <label
+          >Priorità
+          <select name="priority">
+            @for (priority of priorityKeys; track priority) {
+              <option [value]="priority" [selected]="priority === 'P2'">
+                {{ priorities[priority] }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (currentMode === 'nota') {
+          <label class="full"
+            >Testo della nota<textarea name="note" rows="4" maxlength="8000" required></textarea>
+          </label>
+        }
+      </div>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <button class="button primary" [disabled]="saving()" type="submit">
+        {{ saving() ? 'Salvataggio…' : 'Crea attività' }}
+      </button>
+    </form>
+  </section>
+}
+
+<form class="panel filters" (submit)="filter($event)">
+  <div class="form-grid">
+    <label class="search"
+      >Cerca
+      <input
+        type="search"
+        name="q"
+        maxlength="160"
+        placeholder="Titolo, descrizione o nota"
+        [value]="query().get('q') ?? ''"
+      />
+    </label>
+    @if (!waiting()) {
+      <label
+        >Stato
+        <select name="status">
+          <option value="" [selected]="!query().get('status')">Tutti</option>
+          @for (status of statusKeys; track status) {
+            <option [value]="status" [selected]="query().get('status') === status">
+              {{ statuses[status] }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+    <label
+      >Priorità
+      <select name="priority">
+        <option value="" [selected]="!query().get('priority')">Tutte</option>
+        @for (priority of priorityKeys; track priority) {
+          <option [value]="priority" [selected]="query().get('priority') === priority">
+            {{ priorities[priority] }}
+          </option>
+        }
+      </select>
+    </label>
+    <label
+      >Progetto
+      <select name="project_id">
+        <option value="" [selected]="!query().get('project_id')">Tutti</option>
+        <option value="0" [selected]="query().get('project_id') === '0'">Da classificare</option>
+        @if (projects.hasValue()) {
+          @for (project of projects.value(); track project.id) {
+            <option
+              [value]="project.id"
+              [selected]="query().get('project_id') === project.id.toString()"
+            >
+              {{ project.name }}{{ project.archived_at ? ' · Archiviato' : '' }}
+            </option>
+          }
+        }
+      </select>
+    </label>
+    <label
+      >Etichetta
+      <select name="label_id">
+        <option value="" [selected]="!query().get('label_id')">Tutte</option>
+        @if (labels.hasValue()) {
+          @for (label of labels.value(); track label.id) {
+            <option [value]="label.id" [selected]="query().get('label_id') === label.id.toString()">
+              {{ label.name }}
+            </option>
+          }
+        }
+      </select>
+    </label>
+    <label
+      >Scadenza dal<input name="due_from" type="date" [value]="query().get('due_from') ?? ''"
+    /></label>
+    <label
+      >Scadenza al<input name="due_to" type="date" [value]="query().get('due_to') ?? ''"
+    /></label>
+    <label
+      >Ordina per
+      <select name="sort">
+        <option value="" [selected]="!query().get('sort')">
+          {{ waiting() ? 'Ricontatto' : 'Ultima modifica' }}
+        </option>
+        <option value="due" [selected]="query().get('sort') === 'due'">Scadenza</option>
+        <option value="priority" [selected]="query().get('sort') === 'priority'">Priorità</option>
+        @if (!waiting()) {
+          <option value="follow_up" [selected]="query().get('sort') === 'follow_up'">
+            Ricontatto
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+  @if (projects.error() || labels.error()) {
+    <p class="error" role="alert">Alcune opzioni dei filtri non sono disponibili.</p>
+  }
+  <div class="actions">
+    <button class="button primary" type="submit">Applica filtri</button>
+    <a class="button" [routerLink]="waiting() ? '/attivita/in-attesa' : '/attivita'">Azzera</a>
+  </div>
+</form>
+
+<section class="panel" aria-labelledby="results-heading">
+  <div class="section-head">
+    <h2 id="results-heading">Risultati</h2>
+    @if (tasks.hasValue()) {
+      <span class="muted"
+        >{{ tasks.value().total }}
+        {{ tasks.value().total === 1 ? 'attività trovata' : 'attività trovate' }}</span
+      >
+    }
+  </div>
+  @if (tasks.isLoading()) {
+    <p role="status">Caricamento delle attività…</p>
+  } @else if (tasks.error()) {
+    <p class="error" role="alert">{{ apiError(tasks.error()) }}</p>
+    <button type="button" class="button" (click)="tasks.reload()">Riprova</button>
+  } @else if (tasks.hasValue()) {
+    <app-task-rows [tasks]="tasks.value().items" [zone]="zone()" [waiting]="waiting()" />
+    @if (!tasks.value().items.length) {
+      <p class="empty-message">Nessuna attività per questa selezione.</p>
+    }
+    @if (page() > 1 || tasks.value().total > page() * pageSize) {
+      <nav class="pagination" aria-label="Pagine dei risultati">
+        @if (page() > 1) {
+          <a
+            class="button"
+            [routerLink]="[]"
+            [queryParams]="{ pagina: page() - 1 }"
+            queryParamsHandling="merge"
+            >Precedente</a
+          >
+        }
+        <span>Pagina {{ page() }}</span>
+        @if (tasks.value().total > page() * pageSize) {
+          <a
+            class="button"
+            [routerLink]="[]"
+            [queryParams]="{ pagina: page() + 1 }"
+            queryParamsHandling="merge"
+            >Successiva</a
+          >
+        }
+      </nav>
+    }
+  }
+</section>

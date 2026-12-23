@@ -1,0 +1,59 @@
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    @if (dashboard.hasValue()) {
+      <p class="muted">
+        {{
+          displayDate({ kind: 'date', value: dashboard.value().today }, dashboard.value().timezone)
+        }}
+        · {{ dashboard.value().timezone }}
+      </p>
+    }
+  </div>
+  <a class="button primary" routerLink="/attivita" [queryParams]="{ nuova: 'attivita' }">
+    Nuova attività
+  </a>
+</div>
+
+@if (dashboard.isLoading()) {
+  <p role="status">Caricamento della dashboard…</p>
+} @else if (dashboard.error()) {
+  <p class="error" role="alert">{{ apiError(dashboard.error()) }}</p>
+  <button type="button" class="button" (click)="dashboard.reload()">Riprova</button>
+} @else if (dashboard.hasValue()) {
+  @let data = dashboard.value();
+  <section class="summary" aria-label="Attività per stato">
+    @for (status of statusKeys; track status) {
+      <a class="metric" routerLink="/attivita" [queryParams]="{ status }">
+        <strong>{{ data.counts[status] }}</strong>
+        <span>{{ statuses[status] }}</span>
+      </a>
+    }
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="panel">
+      <div class="section-head">
+        <h2>Da tenere d’occhio</h2>
+      </div>
+      <p class="muted">{{ data.overdue }} scadute · {{ data.due_today }} in scadenza oggi</p>
+      @if (data.focus.length) {
+        <app-task-rows [tasks]="data.focus" [zone]="data.timezone" />
+      } @else {
+        <p class="empty-message">Nessuna priorità o scadenza da mostrare.</p>
+      }
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <h2>In attesa</h2>
+        <a routerLink="/attivita/in-attesa">Vedi tutte</a>
+      </div>
+      @if (data.waiting.length) {
+        <app-task-rows [tasks]="data.waiting" [zone]="data.timezone" [waiting]="true" />
+      } @else {
+        <p class="empty-message">Nessuna attività in attesa.</p>
+      }
+    </section>
+  </div>
+}

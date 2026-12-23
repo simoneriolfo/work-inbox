@@ -1,0 +1,74 @@
+# Stato di Work Inbox
+
+## Fase 1A completata il 23 dicembre 2026
+
+Il registro locale consente di creare e importare attività da note, pianificarle, cambiare stato, filtrarle e rivederne la cronologia. Dashboard e vista In attesa leggono il database e mostrano gli stati vuoti quando non ci sono dati.
+
+| Componente | Risultato |
+|---|---|
+| `backend/migrations/versions/0002_task_register.py` | Schema per progetto, attività, eventi, etichette e dipendenze. Upgrade transazionale da `0001`. |
+| `backend/app/api/` e `backend/app/services/task_register.py` | CRUD e archiviazione, ricerca, filtri, paginazione, aggregati, note manuali, controllo dell’origine e conflitti di versione. I vincoli bloccano auto-dipendenze, cicli e transizioni verso In corso o Completata con prerequisiti aperti. |
+| `frontend/src/app/register/` | Dashboard aggregata, inserimento rapido, registro, dettaglio, modifica, cronologia, In attesa e gestione di progetti ed etichette. |
+| `frontend/proxy.conf.json` e `frontend/nginx.conf` | Proxy della stessa origine per `/api/` in sviluppo e in Compose, con pubblicazione limitata a loopback. |
+
+### Scelte e limiti
+
+- La nota manuale crea un’attività dal titolo confermato dall’utente e conserva il testo nella cronologia. La rimozione di un’attività è logica. L’archiviazione di un progetto conserva le associazioni e impedisce nuove assegnazioni.
+- Le date senza ora conservano il giorno. Gli istanti sono salvati in UTC e mostrati nel fuso configurato, inizialmente `Europe/Rome`. Un orario locale inesistente o ambiguo durante i cambi di ora viene segnalato. L’API accetta anche un istante con offset esplicito.
+- Tutte le verifiche hanno usato titoli, persone, progetti e note sintetici, con database temporanei. Non sono stati coinvolti account, connettori, classificatori o servizi aziendali. Le sezioni Inbox e Impostazioni conservano le viste di base.
+- Lo stack e i lockfile della Fase 0 sono invariati. Per la build Compose è stato riutilizzato l’override DNS di sola build documentato nel README.
+
+### Verifiche eseguite
+
+| Comando o procedura | Esito osservato |
+|---|---|
+| `ruff check .`, `ruff format --check .`, `pytest -q` in `backend/` | Ruff verde, 24 file secondo il formatter, 12 test superati. Inclusi percorso integrato, vincoli e rollback, richieste con origine errata, date e modifiche concorrenti. |
+| `alembic upgrade 0001`, `alembic upgrade head`, `alembic current`, `alembic check` | Upgrade da `0001` a `0002 (head)` su SQLite temporaneo e nessuna divergenza tra migrazione e modelli. |
+| `npm run lint`, `npm test`, `npm run build` in `frontend/` | ESLint e Prettier verdi, 4 test Vitest passati, build di produzione riuscita. |
+| Uvicorn e `ng serve` su loopback | `/health` risponde dal backend e attraverso il proxy. Dopo un riavvio reale di Uvicorn, la risposta JSON del dettaglio era identica, inclusi stato, nota e cronologia. |
+| `docker compose config --quiet` e `docker compose up --build --wait --wait-timeout 60` con override di build | Configurazione valida e avvio riuscito. In Compose, Alembic riporta `0002 (head)` e `PRAGMA foreign_key_check` non rileva violazioni. Smontato lo stack di verifica e rimosso il volume sintetico. |
+| Chrome headless, su avvio nativo e Compose | Provati progetto, etichetta, import di una nota, pianificazione, avvio, messa in attesa, filtro con e senza risultati, completamento, riapertura e nota di avanzamento. Verificati rendering a 1440 px, lista e dettaglio a 390 px, assenza di overflow orizzontale nella modifica, assenza di errori JavaScript e di richieste HTTP verso altre origini. |
+| `git status --short`, controllo whitespace e regole di esclusione | Solo sorgenti, test, configurazione e documentazione previsti. Database, ambiente e output di build esclusi. |
+
+### Approvazione successiva
+
+La Fase 1B, dedicata a Inbox, deduplicazione e classificazione simulata, resta in attesa dell’approvazione del titolare.
+
+## Fase 0 completata il 23 dicembre 2026
+
+La base tecnica si avvia in modalità nativa e con Docker Compose. Il backend FastAPI verifica la disponibilità di SQLite tramite `GET /health`. La shell Angular contiene le cinque sezioni del piano, con navigazione e stati vuoti in italiano.
+
+I cinque documenti iniziali sono stati recuperati da `~/progetti/work-inbox` e importati nel repository collegato alla sessione, `~/Documenti/ChatGPT/work-inbox`. I requisiti, l’architettura e il piano di sviluppo sono stati riportati senza modifiche.
+
+| Componente | Risultato |
+|---|---|
+| `backend/` | Configurazione Pydantic validata, SQLAlchemy su SQLite, migrazione Alembic `0001`, risposta di salute 200 o 503 e validazione dell’host. |
+| `frontend/` | Shell Angular con Dashboard, Inbox, Attività, Progetti e Impostazioni. L’indicatore di disponibilità usa l’endpoint sulla stessa origine. |
+| `compose.yaml` | Avvio con migrazione iniziale, volume SQLite e Nginx su `127.0.0.1:8080`. L’API non ha porte pubblicate sull’host. |
+| Tooling e fixture | Lockfile uv e npm, Ruff, pytest, ESLint, Prettier, Vitest e fixture generate nei test. |
+
+## Ambiente e scelte
+
+- Ubuntu x86_64 con Python 3.12.3, uv 0.13.15, Node.js 22.22.3, npm 10.9.8, Docker Engine 29.1.3, Compose 2.37.1 e Chrome 145.0.7632.116.
+- Angular 22.3.4, CLI 22.3.2 e TypeScript 6.0.3. L’audit del primo lockfile Angular 21 segnalava vulnerabilità negli strumenti di build. Il passaggio ad Angular 22 ha portato l’audit npm a zero segnalazioni.
+- La migrazione di base registra la revisione SQLite. Lo schema delle attività appartiene alla Fase 1A.
+- L’app usa `Europe/Rome` di default e accetta solo la modalità `mock`. Tutti i test hanno usato dati sintetici. Nessuna richiesta a servizi aziendali o a provider AI e nessuna credenziale richiesta.
+- L’installazione ha usato registri pubblici. La rete predefinita di build di Docker non risolveva `files.pythonhosted.org` in questo ambiente. La build è riuscita con l’override `build.network: host` descritto nel README, limitato alla fase di build. I test che richiedono processi o socket locali sono stati verificati con i relativi permessi di esecuzione.
+
+## Verifiche eseguite
+
+| Comando o procedura | Esito osservato |
+|---|---|
+| `uv sync` e `uv sync --locked --offline` | Lockfile generato, 31 pacchetti installati e verifica del lockfile riuscita. |
+| `ruff check .`, `ruff format --check .`, `pytest -q` in `backend/` | Ruff verde, 12 file secondo il formatter e 7 test superati. I test coprono configurazione invalida, controllo dell’host, salute con e senza migrazione e downgrade seguito da upgrade sul database temporaneo. |
+| `alembic upgrade head` e `alembic current` | Revisione `0001 (head)` su SQLite temporaneo e nel container. |
+| `npm ci --offline --no-audit --no-fund`, `npm run lint`, `npm test`, `npm run build` in `frontend/` | Installazione da lockfile riuscita, lint e formato verdi, 2 test Vitest superati e build di produzione riuscita. |
+| `npm install --no-fund` con il lockfile Angular 22 | Audit npm con zero segnalazioni. |
+| Avvio nativo con Uvicorn e `ng serve` | `/health` disponibile direttamente su `127.0.0.1:8000` e attraverso il proxy Angular su `127.0.0.1:4200`, con risposta `{"status":"ok"}`. |
+| `docker compose config --quiet` e `docker compose up --build --wait --wait-timeout 60` con override di build | Configurazione valida e avvio riuscito. `/health` su `127.0.0.1:8080` ha restituito HTTP 200 con `{"status":"ok"}`. Container e volume sintetico di prova rimossi dopo il controllo. |
+| Chrome headless, su avvio nativo e Compose | Navigazione nelle cinque viste, ricarica diretta su `/inbox`, layout a 1440 e 390 px, nessun errore JavaScript e nessuna richiesta HTTP verso altre origini osservata. |
+| `git status --short`, controllo whitespace e regole di esclusione | Solo sorgenti, lockfile, configurazione e documentazione previsti. Database, ambiente, dipendenze installate e risultati di build sono esclusi. |
+
+### Approvazione
+
+Il titolare ha approvato la Fase 0 e autorizzato la Fase 1A.

@@ -1,0 +1,325 @@
+<a class="back-link" routerLink="/attivita">← Attività</a>
+@if (record.isLoading()) {
+  <p role="status">Caricamento dell’attività…</p>
+} @else if (record.error()) {
+  <h1>Attività</h1>
+  <p class="error" role="alert">{{ apiError(record.error()) }}</p>
+  <button type="button" class="button" (click)="reload()">Riprova</button>
+} @else if (record.hasValue()) {
+  @let task = record.value();
+  <div class="page-head">
+    <div>
+      <h1>{{ task.title }}</h1>
+      <p class="muted">{{ task.project?.name ?? 'Da classificare' }} · {{ zone() }}</p>
+    </div>
+    @if (!editing()) {
+      <button type="button" class="button" (click)="startEdit()" [disabled]="saving()">
+        Modifica
+      </button>
+    }
+  </div>
+  @if (error()) {
+    <div class="panel error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="button" (click)="reload()">Ricarica attività</button>
+    </div>
+  }
+  @if (editing()) {
+    <section class="panel">
+      <div class="section-head">
+        <h2>Modifica attività</h2>
+        <button type="button" class="button" (click)="editing.set(false)" [disabled]="saving()">
+          Chiudi
+        </button>
+      </div>
+      @if (projects.error() || labels.error() || choices.error() || settings.error()) {
+        <p class="error" role="alert">
+          Non è stato possibile caricare i dati necessari alla modifica.
+        </p>
+        <button
+          type="button"
+          class="button"
+          (click)="projects.reload(); labels.reload(); choices.reload(); settings.reload()"
+        >
+          Riprova
+        </button>
+      } @else if (
+        !(projects.hasValue() && labels.hasValue() && choices.hasValue() && settings.hasValue())
+      ) {
+        <p role="status">Caricamento delle opzioni…</p>
+      } @else {
+        <form (submit)="save($event, task)">
+          <div class="form-grid">
+            <label class="full"
+              >Titolo<input name="title" [value]="task.title" maxlength="200" required
+            /></label>
+            <label class="full"
+              >Descrizione<textarea
+                name="description"
+                rows="3"
+                maxlength="8000"
+                [value]="task.description ?? ''"
+              ></textarea>
+            </label>
+            <label
+              >Progetto
+              <select name="project_id">
+                <option value="" [selected]="!task.project">Da classificare</option>
+                @for (project of projects.value(); track project.id) {
+                  @if (!project.archived_at || project.id === task.project?.id) {
+                    <option [value]="project.id" [selected]="project.id === task.project?.id">
+                      {{ project.name }}{{ project.archived_at ? ' · Archiviato' : '' }}
+                    </option>
+                  }
+                }
+              </select>
+            </label>
+            <label
+              >Priorità
+              <select name="priority">
+                @for (priority of priorityKeys; track priority) {
+                  <option [value]="priority" [selected]="priority === task.priority">
+                    {{ priorities[priority] }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label
+              >Stima in minuti<input
+                name="estimated_minutes"
+                type="number"
+                min="1"
+                max="525600"
+                [value]="task.estimated_minutes ?? ''"
+            /></label>
+            <label
+              >Richiedente<input name="requester" maxlength="120" [value]="task.requester ?? ''"
+            /></label>
+            <label
+              >Responsabile<input
+                name="assignee"
+                maxlength="120"
+                [value]="task.assignee ?? ''"
+                placeholder="Io"
+            /></label>
+            <label
+              >In attesa di<input
+                name="waiting_for"
+                maxlength="120"
+                [value]="task.waiting_for ?? ''"
+            /></label>
+            @if (task.status === 'waiting') {
+              <label class="full"
+                >Motivo dell’attesa<input
+                  name="blocked_reason"
+                  required
+                  maxlength="1000"
+                  [value]="task.blocked_reason ?? ''"
+              /></label>
+            }
+          </div>
+          <div class="dates-grid">
+            <app-date-field
+              label="Scadenza"
+              name="due_at"
+              [temporal]="task.due_at"
+              [zone]="zone()"
+            />
+            <app-date-field
+              label="Pianificazione"
+              name="planned_at"
+              [temporal]="task.planned_at"
+              [zone]="zone()"
+            />
+            <app-date-field
+              label="Ricontatto"
+              name="follow_up_at"
+              [temporal]="task.follow_up_at"
+              [zone]="zone()"
+            />
+          </div>
+          <div class="dates-grid">
+            <fieldset>
+              <legend>Etichette</legend>
+              @for (label of labels.value(); track label.id) {
+                <label class="choice"
+                  ><input
+                    type="checkbox"
+                    name="label_id"
+                    [value]="label.id"
+                    [checked]="selectedLabels().has(label.id)"
+                  />
+                  {{ label.name }}</label
+                >
+              } @empty {
+                <p class="muted">Crea etichette dalla pagina Progetti.</p>
+              }
+            </fieldset>
+            <fieldset>
+              <legend>Dipende da</legend>
+              @for (choice of choices.value(); track choice.id) {
+                @if (choice.id !== task.id) {
+                  <label class="choice"
+                    ><input
+                      type="checkbox"
+                      name="dependency_id"
+                      [value]="choice.id"
+                      [checked]="selectedDependencies().has(choice.id)"
+                    />
+                    {{ choice.title }}</label
+                  >
+                }
+              }
+              @if (choices.value().length < 2) {
+                <p class="muted">Nessun’altra attività disponibile.</p>
+              }
+            </fieldset>
+          </div>
+          <button type="submit" class="button primary" [disabled]="saving()">
+            {{ saving() ? 'Salvataggio…' : 'Salva modifiche' }}
+          </button>
+        </form>
+      }
+    </section>
+  } @else {
+    <div class="detail-grid">
+      <section class="panel detail-main">
+        <div class="section-head">
+          <h2>Dettagli</h2>
+          <span class="badge" [attr.data-status]="task.status">{{ statuses[task.status] }}</span>
+        </div>
+        @if (task.description) {
+          <p class="plain-text">{{ task.description }}</p>
+        }
+        <dl class="facts">
+          <div>
+            <dt>Priorità</dt>
+            <dd>{{ priorities[task.priority] }}</dd>
+          </div>
+          <div>
+            <dt>Scadenza</dt>
+            <dd>{{ displayDate(task.due_at, zone()) }}</dd>
+          </div>
+          <div>
+            <dt>Pianificazione</dt>
+            <dd>{{ displayDate(task.planned_at, zone()) }}</dd>
+          </div>
+          <div>
+            <dt>Ricontatto</dt>
+            <dd>{{ displayDate(task.follow_up_at, zone()) }}</dd>
+          </div>
+          <div>
+            <dt>Responsabile</dt>
+            <dd>{{ task.assignee ?? 'Io' }}</dd>
+          </div>
+          @if (task.requester) {
+            <div>
+              <dt>Richiedente</dt>
+              <dd>{{ task.requester }}</dd>
+            </div>
+          }
+          @if (task.waiting_for) {
+            <div>
+              <dt>In attesa di</dt>
+              <dd>{{ task.waiting_for }}</dd>
+            </div>
+          }
+          @if (task.blocked_reason) {
+            <div>
+              <dt>Motivo dell’attesa</dt>
+              <dd>{{ task.blocked_reason }}</dd>
+            </div>
+          }
+          @if (task.estimated_minutes) {
+            <div>
+              <dt>Stima</dt>
+              <dd>{{ task.estimated_minutes }} min</dd>
+            </div>
+          }
+          @if (task.completed_at) {
+            <div>
+              <dt>Completata il</dt>
+              <dd>{{ displayDate({ kind: 'datetime', value: task.completed_at }, zone()) }}</dd>
+            </div>
+          }
+        </dl>
+        @if (task.labels.length) {
+          <p>
+            @for (label of task.labels; track label.id) {
+              <span class="tag">{{ label.name }}</span>
+            }
+          </p>
+        }
+        @if (task.dependencies.length) {
+          <h3>Dipende da</h3>
+          <ul>
+            @for (dependency of task.dependencies; track dependency.id) {
+              <li>
+                <a [routerLink]="['/attivita', dependency.id]">{{ dependency.title }}</a> ·
+                {{ statuses[dependency.status] }}
+              </li>
+            }
+          </ul>
+        }
+        <div class="actions">
+          @for (target of task.transitions; track target) {
+            <button
+              type="button"
+              class="button"
+              [class.primary]="target === 'in_progress' || target === 'done'"
+              (click)="changeStatus(task, target)"
+              [disabled]="saving()"
+            >
+              {{ actionLabel(task.status, target) }}
+            </button>
+          }
+        </div>
+        @if (holding()) {
+          <form class="hold-form" (submit)="hold($event, task)">
+            <label
+              >Motivo dell’attesa<input name="blocked_reason" required maxlength="1000"
+            /></label>
+            <div class="actions">
+              <button type="submit" class="button primary" [disabled]="saving()">
+                Conferma attesa
+              </button>
+              <button
+                type="button"
+                class="button"
+                (click)="holding.set(false)"
+                [disabled]="saving()"
+              >
+                Chiudi
+              </button>
+            </div>
+          </form>
+        }
+        <button type="button" class="danger-button" (click)="remove(task)" [disabled]="saving()">
+          Rimuovi dal registro
+        </button>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Cronologia</h2></div>
+        <form class="note-form" (submit)="addNote($event, task)">
+          <label
+            >Nota di avanzamento<textarea name="note" rows="3" maxlength="8000" required></textarea>
+          </label>
+          <button type="submit" class="button" [disabled]="saving()">Aggiungi nota</button>
+        </form>
+        <ol class="timeline">
+          @for (entry of task.events; track entry.id) {
+            <li>
+              <strong>{{ entry.change_summary }}</strong>
+              <time class="muted" [attr.datetime]="entry.timestamp">{{
+                displayDate({ kind: 'datetime', value: entry.timestamp }, zone())
+              }}</time>
+              @if (entry.note) {
+                <p class="plain-text">{{ entry.note }}</p>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  }
+}

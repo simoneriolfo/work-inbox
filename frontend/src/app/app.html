@@ -1,0 +1,41 @@
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/dashboard">
+      <span class="brand-mark" aria-hidden="true">W</span>
+      Work Inbox
+    </a>
+    <nav aria-label="Navigazione principale">
+      @for (section of sections; track section.path) {
+        <a
+          [routerLink]="['/', section.path]"
+          routerLinkActive="current"
+          ariaCurrentWhenActive="page"
+        >
+          {{ section.title }}
+        </a>
+      }
+    </nav>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <p class="service-status" role="status" [attr.data-state]="health()">
+        @switch (health()) {
+          @case ('ready') {
+            Backend disponibile
+          }
+          @case ('unavailable') {
+            Backend non disponibile
+          }
+          @default {
+            Verifica del backend…
+          }
+        }
+      </p>
+    </header>
+
+    <main>
+      <router-outlet />
+    </main>
+  </div>
+</div>
