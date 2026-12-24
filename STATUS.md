@@ -1,5 +1,38 @@
 # Stato di Work Inbox
 
+## Fase 1B completata il 23 dicembre 2026
+
+L’Inbox acquisisce fonti sintetiche, valida le proposte e permette di accettarle con modifiche, ignorarle o associarle a un’attività esistente. Una seconda acquisizione della stessa revisione non aggiunge proposte. Ogni decisione è registrata e le fonti associate si vedono nel dettaglio dell’attività.
+
+| Componente | Risultato |
+|---|---|
+| `backend/migrations/versions/0003_inbox_revisions_and_review.py` | Tabelle per fonti, revisioni, proposte, associazioni e audit. Vincoli per identità della fonte, revisione e proposta. |
+| `backend/app/inbox/` e `backend/app/api/inbox.py` | Normalizzazione, mock deterministico, schema di output, controllo delle scadenze suggerite, deduplicazione e revisione transazionale. |
+| `frontend/src/app/inbox/` | Coda con filtri, correzione prima dell’accettazione, suggerimenti, associazione, annullamento della decisione e cronologia. |
+| `backend/app/fixtures/inbox_demo.json` | Email, issue, nota con due richieste, informativa e revisione ricostruibili su richiesta. |
+
+### Scelte e limiti
+
+- Le proposte sono suggerimenti. Il classificatore non crea attività, non cambia stati e non imposta scadenze. Una scadenza relativa viene mostrata solo se ancorabile alla fonte. Il modulo salva esclusivamente i dati confermati dall’utente.
+- Il confronto locale usa riferimenti esatti e termini normalizzati con equivalenze semplici. La validazione scarta risultati incoerenti e lascia la fonte revisionabile. Il testo completo resta in memoria durante l’elaborazione, mentre SQLite conserva un estratto limitato per revisione.
+- Ollama è opzionale e confinato al loopback in modalità nativa. La verifica di disponibilità e il formato della richiesta sono coperti con un simulatore. Durante il collaudo non è stato installato né eseguito un modello reale. Il mock rimane il default anche in Compose.
+- Dati, account e integrazioni reali sono rimasti fuori dal collaudo. Il database in uso nel progetto non è stato migrato durante i test. Lo stack Compose di prova ha usato il resolver host per la sola build.
+
+### Verifiche eseguite
+
+| Comando o procedura | Esito osservato |
+|---|---|
+| `ruff check .`, `ruff format --check .`, `pytest -q` | Ruff verde e 20 test backend superati. Verificati replay concorrente, doppia accettazione, fonti simili, audit, revisioni, scadenze, output invalido, istruzioni ostili senza chiamate HTTP e disponibilità del provider simulato. |
+| `alembic upgrade 0002`, `alembic upgrade head`, `alembic current`, `alembic check`, `PRAGMA foreign_key_check` | Revisione `0003 (head)` su SQLite temporaneo. Progetto sintetico della Fase 1A conservato, schema coerente e vincoli validi. |
+| `npm run lint`, `npm test`, `npm run build` | ESLint e Prettier verdi, 5 test frontend superati, build di produzione riuscita. |
+| Browser sul proxy Angular in loopback | Quattro proposte, seconda acquisizione idempotente, titolo corretto prima dell’accettazione, issue associata alla stessa attività, rifiuto e nuova revisione verificati. Visualizzate entrambe le fonti nel dettaglio. Layout desktop e a 390 px, nessun overflow orizzontale né errore del browser. |
+| `docker compose config --quiet`, avvio Compose con override di build e smoke test su loopback | Inbox e `/health` disponibili via Nginx. Acquisizione, replay e accettazione verificati via API. Migrazione e chiavi esterne valide sul volume sintetico, rimosso dopo il collaudo. |
+| `git diff --check` e controllo dei file modificati | Nessun database, log, ambiente locale o credenziale nelle modifiche. |
+
+### Approvazione successiva
+
+La Fase 1C, dedicata all’adattatore IMAP in sola lettura, resta in attesa di approvazione. L’eventuale accesso a una casella reale richiede un’autorizzazione separata.
+
 ## Fase 1A completata il 23 dicembre 2026
 
 Il registro locale consente di creare e importare attività da note, pianificarle, cambiare stato, filtrarle e rivederne la cronologia. Dashboard e vista In attesa leggono il database e mostrano gli stati vuoti quando non ci sono dati.
@@ -30,9 +63,9 @@ Il registro locale consente di creare e importare attività da note, pianificarl
 | Chrome headless, su avvio nativo e Compose | Provati progetto, etichetta, import di una nota, pianificazione, avvio, messa in attesa, filtro con e senza risultati, completamento, riapertura e nota di avanzamento. Verificati rendering a 1440 px, lista e dettaglio a 390 px, assenza di overflow orizzontale nella modifica, assenza di errori JavaScript e di richieste HTTP verso altre origini. |
 | `git status --short`, controllo whitespace e regole di esclusione | Solo sorgenti, test, configurazione e documentazione previsti. Database, ambiente e output di build esclusi. |
 
-### Approvazione successiva
+### Approvazione
 
-La Fase 1B, dedicata a Inbox, deduplicazione e classificazione simulata, resta in attesa dell’approvazione del titolare.
+Il titolare ha approvato la Fase 1A e autorizzato la Fase 1B.
 
 ## Fase 0 completata il 23 dicembre 2026
 

@@ -1,0 +1,376 @@
+<div class="page-head">
+  <div>
+    <h1>Inbox</h1>
+    <p class="muted">Sorgenti sintetiche · {{ zone() }}</p>
+  </div>
+  <div class="actions">
+    <button class="button" type="button" (click)="simulate('revision')" [disabled]="busy()">
+      Carica revisione
+    </button>
+    <button class="button primary" type="button" (click)="simulate('demo')" [disabled]="busy()">
+      Carica esempi
+    </button>
+  </div>
+</div>
+
+@if (busy()) {
+  <p role="status">Operazione in corso…</p>
+}
+@if (message()) {
+  <p class="feedback" role="status">{{ message() }}</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<div class="inbox-layout">
+  <section class="queue" aria-labelledby="queue-title">
+    <div class="panel inbox-filters">
+      <div class="section-head">
+        <h2 id="queue-title">Proposte</h2>
+        @if (queue.hasValue()) {
+          <span class="muted"
+            >{{ queue.value().total }}
+            {{ queue.value().total === 1 ? 'risultato' : 'risultati' }}</span
+          >
+        }
+      </div>
+      <div class="form-grid">
+        <label
+          >Stato
+          <select (change)="changeFilter($event, 'status')" [disabled]="busy()">
+            @for (status of filterOptions; track status) {
+              <option [value]="status" [selected]="filter() === status">
+                {{ statuses[status] }}
+              </option>
+            }
+          </select>
+        </label>
+        <label
+          >Sorgente
+          <select (change)="changeFilter($event, 'source')" [disabled]="busy()">
+            <option value="" [selected]="source() === ''">Tutte</option>
+            @for (kind of sourceOptions; track kind) {
+              <option [value]="kind" [selected]="source() === kind">{{ sources[kind] }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </div>
+
+    @if (queue.isLoading()) {
+      <p role="status">Caricamento delle proposte…</p>
+    } @else if (queue.error()) {
+      <p class="error" role="alert">{{ apiError(queue.error()) }}</p>
+      <button class="button" type="button" (click)="queue.reload()">Riprova</button>
+    } @else if (queue.hasValue()) {
+      @for (row of queue.value().items; track row.id) {
+        <article class="panel proposal">
+          <div class="proposal-meta">
+            <span class="tag">{{ sources[row.source.kind] }}</span>
+            <span class="muted"
+              >Revisione {{ row.source.revision }} · {{ actions[row.proposal.action_kind] }}</span
+            >
+          </div>
+          <h3>{{ row.proposal.title }}</h3>
+          @if (row.proposal.description) {
+            <p class="plain-text">{{ row.proposal.description }}</p>
+          }
+          <p class="plain-text evidence">{{ row.proposal.evidence }}</p>
+          <dl class="facts">
+            <div>
+              <dt>Confidenza</dt>
+              <dd>{{ confidence[row.proposal.confidence] }}</dd>
+            </div>
+            @if (row.proposal.due_at && row.proposal.due_precision) {
+              <div>
+                <dt>Scadenza suggerita</dt>
+                <dd>
+                  {{
+                    displayDate(
+                      { kind: row.proposal.due_precision, value: row.proposal.due_at },
+                      zone()
+                    )
+                  }}
+                </dd>
+              </div>
+            }
+            @if (row.proposal.priority_suggested) {
+              <div>
+                <dt>Priorità suggerita</dt>
+                <dd>{{ priorities[row.proposal.priority_suggested] }}</dd>
+              </div>
+            }
+          </dl>
+          @if (row.proposal.ambiguities.length) {
+            <p class="muted">{{ row.proposal.ambiguities.join(' · ') }}</p>
+          }
+          @if (row.suggestions.length) {
+            <section class="suggestions" aria-label="Possibili collegamenti">
+              <strong>Possibili collegamenti</strong>
+              <ul>
+                @for (hint of row.suggestions; track hint.kind + hint.id) {
+                  <li>
+                    @if (hint.kind === 'task') {
+                      <a [routerLink]="['/attivita', hint.id]">{{ hint.title }}</a>
+                    } @else {
+                      <span>{{ hint.title }}</span>
+                    }
+                    <span class="muted">
+                      ·
+                      {{
+                        hint.match === 'reference' ? 'Riferimento in comune' : 'Testo simile'
+                      }}</span
+                    >
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+          @if (row.status === 'pending') {
+            <div class="actions">
+              <button
+                class="button primary"
+                type="button"
+                (click)="startReview(row, 'accept')"
+                [disabled]="busy()"
+              >
+                Rivedi e accetta
+              </button>
+              <button
+                class="button"
+                type="button"
+                (click)="startReview(row, 'link')"
+                [disabled]="busy()"
+              >
+                Associa
+              </button>
+              <button
+                class="button"
+                type="button"
+                (click)="decide(row, 'ignore')"
+                [disabled]="busy()"
+              >
+                Ignora
+              </button>
+            </div>
+          } @else {
+            <div class="actions">
+              @if (row.linked_task_id) {
+                <a [routerLink]="['/attivita', row.linked_task_id]">Apri attività</a>
+              }
+              @if (row.status === 'ignored' || row.status === 'linked') {
+                <button
+                  class="button"
+                  type="button"
+                  (click)="decide(row, 'reopen')"
+                  [disabled]="busy()"
+                >
+                  {{ row.status === 'linked' ? 'Annulla associazione' : 'Riapri revisione' }}
+                </button>
+              }
+            </div>
+          }
+
+          @if (review(); as active) {
+            @if (active.id === row.id) {
+              <section class="review">
+                <div class="section-head">
+                  <h4>
+                    {{
+                      active.mode === 'accept'
+                        ? 'Conferma i dati dell’attività'
+                        : 'Scegli un’attività esistente'
+                    }}
+                  </h4>
+                  <button
+                    class="button"
+                    type="button"
+                    (click)="review.set(null)"
+                    [disabled]="busy()"
+                  >
+                    Chiudi
+                  </button>
+                </div>
+                @if (active.mode === 'accept') {
+                  @if (projects.error()) {
+                    <p class="error" role="alert">{{ apiError(projects.error()) }}</p>
+                    <button class="button" type="button" (click)="projects.reload()">
+                      Riprova
+                    </button>
+                  } @else if (projects.hasValue()) {
+                    <form (submit)="accept($event, row)">
+                      <div class="form-grid">
+                        <label class="full"
+                          >Titolo<input
+                            name="title"
+                            [value]="row.proposal.title"
+                            required
+                            maxlength="200"
+                        /></label>
+                        <label class="full"
+                          >Descrizione<textarea
+                            name="description"
+                            rows="2"
+                            maxlength="8000"
+                            [value]="row.proposal.description ?? ''"
+                          ></textarea>
+                        </label>
+                        <label
+                          >Progetto
+                          <select name="project_id">
+                            <option value="">Da classificare</option>
+                            @for (project of projects.value(); track project.id) {
+                              @if (!project.archived_at) {
+                                <option [value]="project.id">{{ project.name }}</option>
+                              }
+                            }
+                          </select>
+                        </label>
+                        <label
+                          >Priorità
+                          <select name="priority">
+                            @for (priority of priorityOptions; track priority) {
+                              <option [value]="priority" [selected]="priority === 'P2'">
+                                {{ priorities[priority] }}
+                              </option>
+                            }
+                          </select>
+                        </label>
+                      </div>
+                      <app-date-field
+                        label="Scadenza confermata"
+                        name="due_at"
+                        [temporal]="null"
+                        [zone]="zone()"
+                      />
+                      <button class="button primary" type="submit" [disabled]="busy()">
+                        Crea attività
+                      </button>
+                    </form>
+                  } @else {
+                    <p role="status">Caricamento dei progetti…</p>
+                  }
+                } @else {
+                  @if (tasks.error()) {
+                    <p class="error" role="alert">{{ apiError(tasks.error()) }}</p>
+                    <button class="button" type="button" (click)="tasks.reload()">Riprova</button>
+                  } @else if (tasks.hasValue()) {
+                    @if (tasks.value().length) {
+                      <form (submit)="link($event, row)">
+                        <label
+                          >Attività
+                          <select name="task_id" required>
+                            <option value="">Scegli…</option>
+                            @for (task of tasks.value(); track task.id) {
+                              <option [value]="task.id">{{ task.title }} · #{{ task.id }}</option>
+                            }
+                          </select>
+                        </label>
+                        <button class="button primary" type="submit" [disabled]="busy()">
+                          Conferma associazione
+                        </button>
+                      </form>
+                    } @else {
+                      <p class="empty-message">Non ci sono attività da associare.</p>
+                    }
+                  } @else {
+                    <p role="status">Caricamento delle attività…</p>
+                  }
+                }
+              </section>
+            }
+          }
+
+          <details class="proof">
+            <summary>Fonte e cronologia</summary>
+            <p>{{ row.source.reference }} · {{ row.source.subject }}</p>
+            <p class="plain-text muted">{{ row.source.excerpt }}</p>
+            <ol class="timeline">
+              @for (entry of row.events; track $index) {
+                <li>
+                  {{ eventNames[entry.event] ?? entry.event }}
+                  <time class="muted" [attr.datetime]="entry.timestamp">{{
+                    displayDate({ kind: 'datetime', value: entry.timestamp }, zone())
+                  }}</time>
+                </li>
+              }
+            </ol>
+          </details>
+        </article>
+      } @empty {
+        <p class="empty-message">Nessuna proposta per questa selezione.</p>
+      }
+      @if (page() > 0 || queue.value().total > (page() + 1) * pageSize) {
+        <nav class="pagination" aria-label="Pagine delle proposte">
+          <button
+            class="button"
+            type="button"
+            [disabled]="busy() || page() === 0"
+            (click)="changePage(-1)"
+          >
+            Precedente
+          </button>
+          <span>Pagina {{ page() + 1 }}</span>
+          <button
+            class="button"
+            type="button"
+            [disabled]="busy() || queue.value().total <= (page() + 1) * pageSize"
+            (click)="changePage(1)"
+          >
+            Successiva
+          </button>
+        </nav>
+      }
+    }
+  </section>
+
+  <aside class="panel intake" aria-labelledby="source-title">
+    <h2 id="source-title">Acquisizioni recenti</h2>
+    @if (provider.hasValue()) {
+      <p class="muted">
+        {{ provider.value().name === 'mock' ? 'Classificatore simulato' : 'Ollama locale' }}
+        · {{ provider.value().available ? 'Disponibile' : 'Non disponibile' }}
+      </p>
+    } @else if (provider.error()) {
+      <p class="muted">Stato del classificatore non disponibile.</p>
+    }
+    <button
+      class="button"
+      type="button"
+      (click)="provider.reload()"
+      [disabled]="busy() || provider.isLoading()"
+    >
+      Verifica disponibilità
+    </button>
+    @if (revisions.isLoading()) {
+      <p role="status">Caricamento delle fonti…</p>
+    } @else if (revisions.error()) {
+      <p class="error" role="alert">{{ apiError(revisions.error()) }}</p>
+      <button class="button" type="button" (click)="revisions.reload()">Riprova</button>
+    } @else if (revisions.hasValue()) {
+      <ul class="timeline">
+        @for (revision of revisions.value(); track revision.id) {
+          <li>
+            <strong>{{ revision.subject }}</strong>
+            <p class="muted">{{ revision.reference }} · rev. {{ revision.revision }}</p>
+            <p class="muted">
+              {{
+                revision.classification === 'informational'
+                  ? 'Informativa'
+                  : (eventNames[revision.state] ?? 'In elaborazione')
+              }}
+            </p>
+            @if (revision.retryable) {
+              <button class="button" type="button" [disabled]="busy()" (click)="retry(revision)">
+                Ritenta classificazione
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="muted">Nessuna acquisizione.</li>
+        }
+      </ul>
+    }
+  </aside>
+</div>

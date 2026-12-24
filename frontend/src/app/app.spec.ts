@@ -47,6 +47,9 @@ describe('Work Inbox', () => {
       )) {
         const responses: Record<string, unknown> = {
           '/api/config': { timezone: 'Europe/Rome' },
+          '/api/inbox': { items: [], total: 0 },
+          '/api/inbox/provider': { name: 'mock', available: true },
+          '/api/inbox/revisions': [],
           '/api/dashboard': {
             timezone: 'Europe/Rome',
             today: '2026-12-23',

@@ -119,7 +119,7 @@ def apply_fields(
 
 
 def create_task(db: Session, fields: TaskCreate, zone: ZoneInfo) -> Task:
-    begin_write(db)
+    # The caller owns the write transaction, including any associated source.
     timestamp = now_utc()
     task = Task(
         title=fields.title,

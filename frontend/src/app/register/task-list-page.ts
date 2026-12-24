@@ -23,6 +23,7 @@ const PAGE_SIZE = 30;
 const filterKeys = [
   'q',
   'status',
+  'source',
   'priority',
   'project_id',
   'label_id',

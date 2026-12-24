@@ -1,0 +1,75 @@
+.inbox-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.inbox-layout :where(h3, h4) {
+  margin: 0.4rem 0;
+  overflow-wrap: anywhere;
+}
+
+.proposal h3 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.inbox-filters .form-grid {
+  margin-bottom: 0;
+}
+
+.proposal-meta {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.feedback {
+  color: var(--success);
+}
+
+.evidence,
+.suggestions {
+  background: var(--background);
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.suggestions {
+  margin: 0.75rem 0 1rem;
+}
+
+.suggestions ul {
+  margin: 0.2rem 0;
+  padding-inline-start: 1.25rem;
+}
+
+.review,
+.proof,
+.intake .timeline {
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.review button[type='submit'] {
+  margin-top: 0.75rem;
+}
+
+.proof summary {
+  cursor: pointer;
+}
+
+.intake li {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 62rem) {
+  .inbox-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

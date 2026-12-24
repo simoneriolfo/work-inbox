@@ -1,0 +1,54 @@
+{
+  "demo": [
+    {
+      "kind": "email",
+      "external_key": "posta-01",
+      "revision": 1,
+      "subject": "Verifica raster nell’atlante sintetico",
+      "text": "Richiesta: Controllare il raster della mappa campione",
+      "received": "2026-12-23T09:00:00+00:00",
+      "reference": "Email sintetica · posta-01",
+      "related_reference": "demo:atlante#123"
+    },
+    {
+      "kind": "github",
+      "external_key": "atlante-123",
+      "revision": 1,
+      "subject": "Issue sintetica #123",
+      "text": "Richiesta: Verificare il raster della cartografia di prova",
+      "received": "2026-12-23T09:15:00+00:00",
+      "reference": "Issue sintetica · atlante#123",
+      "related_reference": "demo:atlante#123"
+    },
+    {
+      "kind": "manual",
+      "external_key": "nota-01",
+      "revision": 1,
+      "subject": "Due verifiche per il laboratorio inventato",
+      "text": "Richiesta: Preparare la legenda sintetica entro domani\nRichiesta: Revisionare la scheda colori entro venerdì",
+      "received": "2026-12-23T09:30:00+00:00",
+      "reference": "Nota sintetica · nota-01"
+    },
+    {
+      "kind": "email",
+      "external_key": "posta-02",
+      "revision": 1,
+      "subject": "Nota informativa",
+      "text": "Per informazione: il manuale di prova è stato aggiornato.",
+      "received": "2026-12-23T10:00:00+00:00",
+      "reference": "Email sintetica · posta-02"
+    }
+  ],
+  "revision": [
+    {
+      "kind": "email",
+      "external_key": "posta-01",
+      "revision": 2,
+      "subject": "Aggiornamento raster nell’atlante sintetico",
+      "text": "Aggiornamento: Verificare il nuovo esempio raster. La prima verifica è conclusa.",
+      "received": "2026-12-23T11:00:00+00:00",
+      "reference": "Email sintetica · posta-01",
+      "related_reference": "demo:atlante#123"
+    }
+  ]
+}

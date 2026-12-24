@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import (
     CheckConstraint,
     Column,
@@ -9,6 +11,9 @@ from sqlalchemy import (
     Text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+if TYPE_CHECKING:
+    from app.db.inbox import TaskSource
 
 
 class Base(DeclarativeBase):
@@ -106,6 +111,7 @@ class Task(Base):
         order_by="Task.id",
     )
     events: Mapped[list["TaskEvent"]] = relationship(order_by="TaskEvent.id.desc()")
+    source_links: Mapped[list["TaskSource"]] = relationship(order_by="TaskSource.id")
 
 
 class TaskEvent(Base):

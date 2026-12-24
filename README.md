@@ -1,6 +1,6 @@
 # Work Inbox
 
-Work Inbox è un’applicazione locale per organizzare richieste di lavoro e attività personali. La Fase 1A comprende il registro delle attività, i progetti, le etichette, la dashboard e la vista In attesa. Il registro parte vuoto. Le attività e le note inserite a mano vengono salvate in SQLite e le integrazioni esterne sono disattivate.
+Work Inbox è un’applicazione locale per organizzare richieste di lavoro e attività personali. Il registro comprende attività, progetti, etichette, dashboard e vista In attesa. La Fase 1B aggiunge l’Inbox con esempi sintetici, classificazione simulata e revisione delle proposte. Il database SQLite parte vuoto e le integrazioni reali sono disattivate.
 
 Gli esiti delle verifiche sono in [STATUS.md](STATUS.md). I riferimenti di progetto sono [requisiti](REQUISITI.md), [architettura](ARCHITETTURA.md), [piano di sviluppo](PIANO_SVILUPPO_CODEX.md) e [istruzioni di sviluppo](AGENTS.md).
 
@@ -27,7 +27,7 @@ npm ci
 npm start
 ```
 
-Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Dalla Fase 0, eseguire `uv run --locked alembic upgrade head` per applicare la revisione `0002` al database esistente.
+Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0003` aggiunge le tabelle dell’Inbox e conserva il registro esistente.
 
 ## Avvio con Docker Compose
 
@@ -73,7 +73,7 @@ curl --fail-with-body --include http://127.0.0.1:8000/health
 curl --fail-with-body --include http://127.0.0.1:4200/health
 ```
 
-Dopo la migrazione `0002`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
+Dopo la migrazione `0003`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
 
 ## Flusso manuale e prova di accettazione
 
@@ -90,6 +90,31 @@ export WORK_INBOX_DATABASE_PATH="$(mktemp -d /tmp/work-inbox-prova.XXXXXX)/synth
 5. Dal dettaglio, usare **Completa**, poi **Riapri**, e aggiungere una nota di avanzamento. Riavviare il backend con lo stesso database e riaprire l’attività per verificare stato, date e cronologia. Ripetere la navigazione a circa 390 px di larghezza.
 6. Per verificare una dipendenza, creare una seconda attività e selezionare la prima in **Dipende da**. La seconda può essere avviata o completata quando il prerequisito è completato.
 
-Le attività senza progetto compaiono come **Da classificare**. Archiviare un progetto conserva le sue attività e lo rende indisponibile per nuove assegnazioni. La rimozione di un’attività è logica e conserva la cronologia nel database. L’import manuale crea direttamente l’attività e conserva il testo come nota. Inbox e classificazione sono previste nella Fase 1B.
+Le attività senza progetto compaiono come **Da classificare**. Archiviare un progetto conserva le sue attività e lo rende indisponibile per nuove assegnazioni. La rimozione di un’attività è logica e conserva la cronologia nel database. L’import manuale crea direttamente l’attività e conserva il testo come nota.
 
 Le scritture via API richiedono l’header `X-Work-Inbox: 1`. Se presente, l’origine deve coincidere con quella della richiesta. Per aggiornare un’attività, passare la sua `version` corrente. In caso di conflitto HTTP 409, ricaricare il dettaglio prima di riprovare.
+
+## Provare l’Inbox con dati sintetici
+
+Per una prova separata usare il database temporaneo illustrato sopra. Nel browser, aprire **Inbox**.
+
+1. Premere **Carica esempi**. Quattro fonti hanno come risultato quattro proposte, due delle quali provengono dalla stessa nota. L’email informativa compare nelle acquisizioni senza generare proposte.
+2. Premere di nuovo **Carica esempi**. La coda conserva quattro proposte e segnala quattro acquisizioni già presenti.
+3. Controllare i **Possibili collegamenti** tra l’email sul raster e l’issue sintetica. Sull’email scegliere **Rivedi e accetta**, correggere il titolo e premere **Crea attività**. La priorità e la scadenza salvate sono quelle del modulo di conferma. La data suggerita è visibile nella proposta.
+4. Sull’issue scegliere **Associa**, selezionare l’attività appena creata e confermare. L’attività mostra entrambe le fonti e il registro contiene una sola attività per il raster. La vista **Associate** consente di annullare il collegamento.
+5. Con **Ignora** spostare una proposta in **Ignorate**. Con **Carica revisione** importare l’aggiornamento dell’email. In **Fonte e cronologia** consultare l’audit. Una revisione successiva sostituisce le proposte precedenti ancora da rivedere e lascia visibili le decisioni già prese.
+6. Controllare le due proposte della nota sintetica. «Entro domani» è ancorato alla data della fonte nel fuso dell’app. «Entro venerdì» resta da chiarire.
+
+La corrispondenza usa riferimenti esatti e confronto locale tra termini normalizzati, con un piccolo dizionario di equivalenze. I suggerimenti lasciano all’utente la scelta di creare o associare. Gli errori del classificatore producono una proposta per la revisione manuale. **Ritenta classificazione** richiede esplicitamente un nuovo tentativo sulle revisioni idonee.
+
+### Classificatore locale opzionale
+
+La modalità predefinita è `mock`. L’adattatore Ollama è facoltativo e usa soltanto `127.0.0.1` in avvio nativo. Per provarlo con gli stessi esempi sintetici, avviare un’istanza Ollama autorizzata con le funzioni cloud disattivate (`OLLAMA_NO_CLOUD=1`) e un modello già presente in locale. Poi impostare queste variabili nel terminale del backend prima di avviarlo. [Configurazione Ollama in modalità locale](https://docs.ollama.com/faq)
+
+```bash
+export WORK_INBOX_CLASSIFIER_PROVIDER=ollama
+export WORK_INBOX_OLLAMA_MODEL=modello_locale:tag
+export WORK_INBOX_OLLAMA_PORT=11434
+```
+
+Sostituire `modello_locale:tag` con il nome esatto del modello installato. **Verifica disponibilità** consulta l’elenco locale dei modelli senza inviare testo da classificare. Il caricamento degli esempi invia solo il testo sintetico all’istanza scelta. Se Ollama o il modello non sono disponibili, l’Inbox segnala l’errore e permette la revisione manuale. Compose usa il classificatore simulato. Nessun fallback remoto è configurato.

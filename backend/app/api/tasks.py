@@ -18,14 +18,17 @@ from app.api.schemas import (
     TaskDetail,
     TaskPage,
     TaskPatch,
+    TaskSourceView,
     TaskView,
     Transition,
 )
+from app.db.inbox import SourceItem, TaskSource
 from app.db.models import Label, Task, TaskEvent, task_dependency
 from app.domain.dates import now_utc
 from app.domain.tasks import OPEN_STATUSES, TRANSITIONS, Priority, TaskStatus
 from app.services.task_register import (
     apply_fields,
+    begin_write,
     create_task,
     editable_task,
     find_task,
@@ -74,6 +77,16 @@ def detail(task: Task) -> TaskDetail:
         dependencies=task.dependencies,
         events=task.events,
         transitions=TRANSITIONS[TaskStatus(task.status)],
+        sources=[
+            TaskSourceView(
+                kind=link.item.kind,
+                reference=link.item.reference,
+                subject=link.revision.subject,
+                revision=link.revision.revision,
+                relation=link.relation_kind,
+            )
+            for link in task.source_links
+        ],
     )
 
 
@@ -92,7 +105,7 @@ class TaskQuery(Input):
     label_id: Id | None = None
     due_from: date | None = None
     due_to: date | None = None
-    source: Literal["manual"] | None = None
+    source: Literal["manual", "email", "github"] | None = None
     sort: Literal["updated", "due", "priority", "follow_up"] = "updated"
     limit: int = Query(default=30, ge=1, le=100)
     offset: int = Query(default=0, ge=0, le=1000000)
@@ -143,6 +156,18 @@ def tasks(filters: Annotated[TaskQuery, Query()], db: Db, zone: AppZone):
         criteria.append(Task.project_id == (filters.project_id or None))
     if filters.label_id is not None:
         criteria.append(Task.labels.any(Label.id == filters.label_id))
+    if filters.source is not None:
+        from_source = Task.source_links.any(
+            TaskSource.item.has(SourceItem.kind == filters.source)
+        )
+        criteria.append(
+            or_(
+                from_source,
+                ~Task.source_links.any(TaskSource.relation_kind == "accepted"),
+            )
+            if filters.source == "manual"
+            else from_source
+        )
     due_day = func.local_day(Task.due_at, zone.key)
     if filters.due_from:
         criteria.append(due_day >= filters.due_from.isoformat())
@@ -187,6 +212,7 @@ def task_detail(task_id: Id, db: Db):
     "/tasks", response_model=TaskDetail, status_code=201, dependencies=LocalWrite
 )
 def add_task(fields: TaskCreate, db: Db, zone: AppZone):
+    begin_write(db)
     task = create_task(db, fields, zone)
     return commit_detail(db, task)
 
@@ -195,6 +221,7 @@ def add_task(fields: TaskCreate, db: Db, zone: AppZone):
     "/notes", response_model=TaskDetail, status_code=201, dependencies=LocalWrite
 )
 def import_note(fields: NoteImport, db: Db, zone: AppZone):
+    begin_write(db)
     task = create_task(db, TaskCreate(**fields.model_dump(exclude={"note"})), zone)
     log_event(db, task, "note", "Nota manuale importata", fields.note)
     return commit_detail(db, task)

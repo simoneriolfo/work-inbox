@@ -9,12 +9,16 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.catalog import router as catalog_router
 from app.api.health import router as health_router
+from app.api.inbox import router as inbox_router
 from app.api.tasks import router as tasks_router
 from app.core.config import Settings
 from app.db.engine import create_sqlite_engine
+from app.inbox.classifier import MockProvider, OllamaProvider, Provider
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, inbox_provider: Provider | None = None
+) -> FastAPI:
     settings = settings if settings is not None else Settings()
 
     @asynccontextmanager
@@ -29,6 +33,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Work Inbox", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.state.timezone = settings.timezone
+    if inbox_provider is not None:
+        app.state.inbox_provider = inbox_provider
+    elif settings.classifier_provider == "ollama" and settings.ollama_model:
+        app.state.inbox_provider = OllamaProvider(
+            settings.ollama_model, settings.ollama_port
+        )
+    else:
+        app.state.inbox_provider = MockProvider()
 
     @app.middleware("http")
     async def protect_local_responses(request: Request, call_next):
@@ -60,4 +72,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(catalog_router)
     app.include_router(tasks_router)
+    app.include_router(inbox_router)
     return app

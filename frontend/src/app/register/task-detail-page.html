@@ -250,6 +250,14 @@
             }
           </p>
         }
+        @if (task.sources.length) {
+          <h3>Fonti Inbox</h3>
+          <ul>
+            @for (source of task.sources; track source.kind + source.reference) {
+              <li>{{ source.reference }} · {{ source.subject }} · rev. {{ source.revision }}</li>
+            }
+          </ul>
+        }
         @if (task.dependencies.length) {
           <h3>Dipende da</h3>
           <ul>

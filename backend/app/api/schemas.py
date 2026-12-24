@@ -185,6 +185,14 @@ class EventView(BaseModel):
     note: str | None
 
 
+class TaskSourceView(BaseModel):
+    kind: str
+    reference: str
+    subject: str
+    revision: int
+    relation: str
+
+
 class TaskDetail(TaskView):
     description: str | None
     requester: str | None
@@ -195,6 +203,7 @@ class TaskDetail(TaskView):
     dependencies: list[TaskChoice]
     events: list[EventView]
     transitions: list[TaskStatus]
+    sources: list[TaskSourceView]
 
 
 class TaskPage(BaseModel):

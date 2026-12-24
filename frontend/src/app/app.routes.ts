@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { InboxPage } from './inbox/inbox-page';
 import { DashboardPage } from './register/dashboard-page';
 import { ProjectsPage } from './register/projects-page';
 import { TaskDetailPage } from './register/task-detail-page';
@@ -9,16 +10,7 @@ import { SectionPage } from './section-page';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'dashboard', title: 'Dashboard | Work Inbox', component: DashboardPage },
-  {
-    path: 'inbox',
-    title: 'Inbox | Work Inbox',
-    component: SectionPage,
-    data: {
-      title: 'Inbox',
-      emptyTitle: 'La tua inbox è vuota',
-      description: 'Qui troverai le richieste da rivedere.',
-    },
-  },
+  { path: 'inbox', title: 'Inbox | Work Inbox', component: InboxPage },
   {
     path: 'attivita/in-attesa',
     title: 'In attesa | Work Inbox',

@@ -71,6 +71,13 @@ export interface TaskDetail extends Task {
   dependencies: TaskChoice[];
   events: TaskEvent[];
   transitions: TaskStatus[];
+  sources: {
+    kind: string;
+    reference: string;
+    subject: string;
+    revision: number;
+    relation: string;
+  }[];
 }
 
 export interface TaskResults {
@@ -104,6 +111,11 @@ const errors: Record<string, string> = {
   task_in_use: 'Altre attività dipendono da questa. Rimuovi prima i collegamenti.',
   label_in_use: 'L’etichetta è associata a una o più attività.',
   database_unavailable: 'Il database locale non è disponibile. Riprova tra poco.',
+  proposal_not_found: 'La proposta non è più disponibile.',
+  proposal_decided: 'La proposta è già stata risolta o è in elaborazione. Aggiorna la coda.',
+  revision_not_found: 'La revisione non è più disponibile.',
+  revision_cannot_retry: 'Questa revisione non può essere classificata di nuovo.',
+  source_revision_conflict: 'La stessa revisione contiene dati diversi.',
 };
 
 export function apiError(error: unknown): string {
@@ -125,12 +137,12 @@ export class RegisterApi {
     return this.http.get<T>('/api' + path, { params, timeout: 8000 });
   }
 
-  write<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: object) {
+  write<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: object, timeout = 10000) {
     return firstValueFrom(
       this.http.request<T>(method, '/api' + path, {
         body,
         headers: { 'X-Work-Inbox': '1' },
-        timeout: 10000,
+        timeout,
       }),
     );
   }
