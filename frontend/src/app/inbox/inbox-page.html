@@ -1,7 +1,7 @@
 <div class="page-head">
   <div>
     <h1>Inbox</h1>
-    <p class="muted">Sorgenti sintetiche · {{ zone() }}</p>
+    <p class="muted">Fonti acquisite · {{ zone() }}</p>
   </div>
   <div class="actions">
     <button class="button" type="button" (click)="simulate('revision')" [disabled]="busy()">
@@ -67,7 +67,13 @@
       @for (row of queue.value().items; track row.id) {
         <article class="panel proposal">
           <div class="proposal-meta">
-            <span class="tag">{{ sources[row.source.kind] }}</span>
+            <span class="tag">{{
+              row.source.kind === 'email'
+                ? row.source.real_imap
+                  ? 'Email aziendale'
+                  : 'Email sintetica'
+                : sources[row.source.kind]
+            }}</span>
             <span class="muted"
               >Revisione {{ row.source.revision }} · {{ actions[row.proposal.action_kind] }}</span
             >

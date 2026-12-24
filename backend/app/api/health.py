@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 router = APIRouter()
-REQUIRED_REVISION = "0004"
+REQUIRED_REVISION = "0006"
 
 
 class Health(BaseModel):

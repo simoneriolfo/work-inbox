@@ -46,19 +46,27 @@ describe('Work Inbox', () => {
         req.url.startsWith('/api/'),
       )) {
         const responses: Record<string, unknown> = {
+          '/api/sources/imap/real': null,
           '/api/sources/imap': { enabled: false, last_success: null },
           '/api/config': { timezone: 'Europe/Rome' },
           '/api/inbox': { items: [], total: 0 },
           '/api/inbox/provider': { name: 'mock', available: true },
           '/api/inbox/revisions': [],
-          '/api/dashboard': {
-            timezone: 'Europe/Rome',
-            today: '2026-12-23',
-            counts: { todo: 0, in_progress: 0, waiting: 0, done: 0, cancelled: 0 },
-            overdue: 0,
-            due_today: 0,
-            focus: [],
-            waiting: [],
+          '/api/settings/mvp': { enabled: false, morning: '09:00', evening: '18:00' },
+          '/api/briefings/today': {
+            current: {
+              timezone: 'Europe/Rome',
+              today: '2026-12-24',
+              counts: { todo: 0, in_progress: 0, waiting: 0, done: 0, cancelled: 0 },
+              overdue: 0,
+              due_today: 0,
+              focus: [],
+              waiting: [],
+              pending: 0,
+              new_items: 0,
+              imap: { state: 'disabled', last_success: null },
+            },
+            drafts: [],
           },
           '/api/tasks': { items: [], total: 0 },
           '/api/projects': [],
@@ -68,7 +76,9 @@ describe('Work Inbox', () => {
         request.flush(responses[request.request.url] as object);
       }
       await fixture.whenStable();
-      expect(host.querySelector('h1')?.textContent?.trim()).toBe(link.textContent?.trim());
+      expect(host.querySelector('h1')?.textContent?.trim()).toBe(
+        link.textContent?.trim() === 'Dashboard' ? 'Dashboard Oggi' : link.textContent?.trim(),
+      );
       expect(link.getAttribute('aria-current')).toBe('page');
       expect(host.querySelector('main h2')?.textContent?.trim()).toBeTruthy();
     }

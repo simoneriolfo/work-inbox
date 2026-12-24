@@ -1,10 +1,12 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Request
+from sqlalchemy import select
 
 from app.api.dependencies import AppZone, Db, LocalWrite
 from app.api.schemas import Input
-from app.db.imap import ImapSync
+from app.db.imap import ImapSync, RealImapSync
+from app.db.mvp import MvpSettings
 from app.imap.client import ImapError, read_page
 from app.inbox.classifier import MockProvider
 from app.inbox.ingest import RevisionConflict, ingest
@@ -46,6 +48,27 @@ def status(db: Db):
     return view(db.get(ImapSync, 1))
 
 
+def real_status(db: Db) -> dict | None:
+    row = db.scalar(
+        select(RealImapSync).order_by(RealImapSync.last_attempt.desc()).limit(1)
+    )
+    if row is None:
+        return None
+    return {
+        "state": row.state,
+        "last_attempt": row.last_attempt,
+        "last_success": row.last_success,
+        "scanned": row.scanned,
+        "imported": row.imported,
+        "proposals": row.proposals,
+    }
+
+
+@router.get("/real")
+def real_status_route(db: Db):
+    return real_status(db)
+
+
 @router.patch("", dependencies=LocalWrite)
 def toggle(fields: Toggle, db: Db):
     begin_write(db)
@@ -57,18 +80,35 @@ def toggle(fields: Toggle, db: Db):
 
 @router.post("/sync", dependencies=LocalWrite)
 def sync(fields: Input, db: Db, zone: AppZone, request: Request):
-    now = datetime.now(UTC)
+    return run_simulation(db, zone, request.app.state.imap_simulator, datetime.now(UTC))
+
+
+def run_simulation(db, zone, simulator, now, *, scheduled=False):
     begin_write(db)
     row = state(db)
     if not row.enabled:
         raise HTTPException(409, detail="imap_disabled")
     if row.retry_at and now < datetime.fromisoformat(row.retry_at):
         raise HTTPException(429, detail="imap_backoff")
+    interval = None
+    if scheduled:
+        options = db.get(MvpSettings, 1)
+        if options is None or not options.enabled or options.sync_minutes is None:
+            raise HTTPException(409, detail="imap_not_due")
+        interval = options.sync_minutes
+    if (
+        interval is not None
+        and row.last_attempt
+        and (
+            now < datetime.fromisoformat(row.last_attempt) + timedelta(minutes=interval)
+        )
+    ):
+        raise HTTPException(409, detail="imap_not_due")
     try:
         # The HTTP route can use only the synthetic mailbox. No config, host or
         # credentials from requests can influence the transport or classifier.
         seed = datetime.fromisoformat(row.seed_at) if row.seed_at else now
-        mailbox = request.app.state.imap_simulator(seed)
+        mailbox = simulator(seed)
         with db.begin_nested():
             page = read_page(mailbox, row.validity, row.last_uid, now)
             results = [

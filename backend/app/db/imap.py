@@ -21,3 +21,17 @@ class ImapSync(Base):
     imported: Mapped[int] = mapped_column(default=0)
     proposals: Mapped[int] = mapped_column(default=0)
     more: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class RealImapSync(Base):
+    __tablename__ = "real_imap_sync"
+
+    account_key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    validity: Mapped[int | None]
+    last_uid: Mapped[int] = mapped_column(default=0)
+    last_attempt: Mapped[str] = mapped_column(String(32))
+    last_success: Mapped[str | None] = mapped_column(String(32))
+    state: Mapped[str] = mapped_column(String(16))
+    scanned: Mapped[int] = mapped_column(default=0)
+    imported: Mapped[int] = mapped_column(default=0)
+    proposals: Mapped[int] = mapped_column(default=0)

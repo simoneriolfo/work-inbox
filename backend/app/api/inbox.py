@@ -69,6 +69,7 @@ def revision_view(revision: SourceRevision, *, can_retry: bool = False) -> dict:
         "id": revision.id,
         "revision": revision.revision,
         "kind": item.kind,
+        "real_imap": item.account_key.startswith("imap-real:"),
         "reference": item.reference,
         "subject": revision.subject,
         "excerpt": revision.excerpt,

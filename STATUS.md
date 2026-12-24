@@ -1,5 +1,39 @@
 # Stato di Work Inbox
 
+## Estensione IMAP aziendale approvata il 24 dicembre 2026
+
+Il titolare ha confermato il perimetro **INBOX**, **sette giorni**, **oggetto e data di ricezione**, **senza tetto totale**. La revisione `0006` aggiunge cursore e stato separati dalla simulazione. `app.imap.import_real` si avvia dal terminale con conferma interattiva e credenziali temporanee. Le proposte sono locali, a bassa confidenza e soggette a conferma umana.
+
+- Una scansione lavora a blocchi da 100 UID e salva il cursore solo dopo aver salvato le proposte del blocco. Un blocco locale impedisce due importazioni contemporanee per la stessa casella.
+- La prova sintetica ha esaminato 236 UID, escluso due messaggi fuori finestra, ripreso dopo un errore nel secondo blocco e confermato che la ripetizione non duplica le fonti. Passati 30 test backend, 5 frontend, lint e build. La migrazione `0006` è testata su SQLite temporaneo.
+- La casella reale e il database in uso sono rimasti intatti. Il primo collegamento è riservato al titolare. L’episodio non modifica il gate per la Fase 2.
+
+## Fase 1D completata il 24 dicembre 2026
+
+Il MVP locale offre Dashboard Oggi, riepilogo live deterministico, bozze pianificate persistenti e strumenti locali per backup, ripristino ed export. La revisione `0005` aggiunge le tabelle dello scheduler e delle bozze. Il registro e l’Inbox continuano a funzionare in modalità manuale e simulata.
+
+### Scelte e limiti
+
+- Lo scheduler parte disattivato. Gli orari iniziali sono 09:00 e 18:00 dal lunedì al venerdì nel fuso dell’app, inizialmente Europe/Rome. Recupera le fasce trascorse nello stesso giorno e salva una sola bozza per fascia. Una bozza recuperata riporta lo stato al momento della generazione.
+- L’eventuale sincronizzazione periodica usa solo la casella IMAP simulata e condivide il blocco transazionale con la sincronizzazione manuale. Un errore della sorgente resta visibile nel briefing.
+- Le politiche di conservazione sono configurabili per bozze e backup. I backup sono rimossi solo tramite un comando esplicito, con anteprima disponibile. Le attività e le fonti non vengono eliminate in automatico. Il restore crea una nuova copia e rifiuta destinazioni esistenti o schemi incompatibili.
+- Sono stati usati solo dati sintetici e database temporanei. Integrazioni reali e modelli remoti sono fuori dal collaudo. Il database in uso è rimasto intatto.
+
+### Verifiche eseguite
+
+| Comando o procedura | Esito osservato |
+|---|---|
+| `ruff check .`, `ruff format --check .`, `pytest -q` | Lint e formato verdi, 28 test backend. Confermati briefing e contatori in accordo con lo stato delle attività, due tentativi concorrenti senza doppioni, persistenza dopo riapertura di SQLite, backup e ripristino con attività e fonti, export limitato e conservazione con anteprima. |
+| `alembic upgrade 0004`, `alembic upgrade head`, `alembic current`, `alembic check` | Migrazione a `0005 (head)` su database temporaneo e schema coerente. |
+| `npm run lint`, `npm test`, `npm run build` | ESLint e Prettier verdi, 5 test frontend e build riuscita. |
+| Avvio nativo e browser su loopback | Dashboard live con quattro proposte, salvataggio della configurazione, bozza mattutina generata e selezionabile. Dashboard a 390 px senza overflow orizzontale. |
+| CLI `preview`, `backup`, `restore`, `export csv`, `export json` | Eseguiti su SQLite del collaudo, con permessi `0600` sui file di uscita. |
+| `docker compose config --quiet` | Configurazione valida. Il collaudo di avvio è stato svolto in modalità nativa. |
+
+### Approvazione successiva
+
+La Fase 2 resta in attesa dell’approvazione del titolare e dell’eventuale autorizzazione sugli ambiti GitHub.
+
 ## Fase 1C completata il 24 dicembre 2026
 
 L’adattatore IMAP acquisisce soltanto l’oggetto e la data di ricezione. Il pannello Impostazioni gestisce una casella sintetica, disattivata di default, con stato, conteggi, ultimo successo ed errori. La revisione `0004` salva il cursore `UIDVALIDITY`/UID e l’attesa dopo gli errori. L’Inbox riceve proposte revisionabili tramite il mock.
@@ -19,9 +53,9 @@ L’adattatore IMAP acquisisce soltanto l’oggetto e la data di ricezione. Il p
 | `npm run lint`, `npm test`, `npm run build` | Lint e build verdi, 5 test frontend passati. |
 | Avvio nativo e browser su loopback | Provati attivazione, sincronizzazione, seconda lettura senza nuove proposte e passaggio all’Inbox. A 390 px il pannello non ha mostrato scorrimento orizzontale. |
 
-### Approvazione successiva
+### Approvazione
 
-La Fase 1D resta in attesa dell’approvazione del titolare. L’accesso a una casella reale richiede un’autorizzazione distinta.
+Il titolare ha approvato la Fase 1C e autorizzato la Fase 1D con dati sintetici.
 
 ## Fase 1B completata il 23 dicembre 2026
 

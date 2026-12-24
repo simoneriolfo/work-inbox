@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
+import { SchedulePanel } from '../mvp/schedule-panel';
 import { apiError, RegisterApi } from '../register/api';
 import { displayDate } from '../register/dates';
 
@@ -19,13 +20,24 @@ interface SourceStatus {
 
 @Component({
   selector: 'app-imap-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SchedulePanel],
   templateUrl: './imap-page.html',
 })
 export class ImapPage {
   private readonly api = inject(RegisterApi);
   protected readonly source = rxResource({
     stream: () => this.api.get<SourceStatus>('/sources/imap'),
+  });
+  protected readonly real = rxResource({
+    stream: () =>
+      this.api.get<{
+        state: 'running' | 'ok' | 'error';
+        last_attempt: string;
+        last_success: string | null;
+        scanned: number;
+        imported: number;
+        proposals: number;
+      } | null>('/sources/imap/real'),
   });
   protected readonly busy = signal(false);
   protected readonly error = signal('');

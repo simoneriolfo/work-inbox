@@ -73,3 +73,56 @@
     </div>
   }
 </section>
+
+<section class="panel" aria-labelledby="real-imap-heading">
+  <div class="section-head">
+    <h2 id="real-imap-heading">Email aziendale</h2>
+    <button class="button" type="button" (click)="real.reload()" [disabled]="real.isLoading()">
+      Aggiorna stato
+    </button>
+  </div>
+  <p class="muted">
+    L’importazione reale si avvia dal terminale. Le credenziali vengono richieste a ogni esecuzione.
+  </p>
+  @if (real.error()) {
+    <p class="error" role="alert">{{ apiError(real.error()) }}</p>
+  } @else if (real.hasValue()) {
+    @if (real.value(); as run) {
+      <p role="status">
+        {{
+          run.state === 'ok'
+            ? 'Ultima importazione riuscita'
+            : run.state === 'error'
+              ? 'Importazione interrotta'
+              : 'Ultimo tentativo in corso o non concluso'
+        }}
+      </p>
+      <dl class="facts">
+        <div>
+          <dt>Ultimo tentativo</dt>
+          <dd>{{ format(run.last_attempt) }}</dd>
+        </div>
+        <div>
+          <dt>Ultimo successo</dt>
+          <dd>{{ format(run.last_success) }}</dd>
+        </div>
+        <div>
+          <dt>Intestazioni esaminate</dt>
+          <dd>{{ run.scanned }}</dd>
+        </div>
+        <div>
+          <dt>Nuove fonti</dt>
+          <dd>{{ run.imported }}</dd>
+        </div>
+        <div>
+          <dt>Nuove proposte</dt>
+          <dd>{{ run.proposals }}</dd>
+        </div>
+      </dl>
+    } @else {
+      <p class="muted">Nessuna importazione reale avviata.</p>
+    }
+  }
+</section>
+
+<app-schedule-panel />

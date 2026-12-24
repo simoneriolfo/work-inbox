@@ -22,3 +22,5 @@ node_modules/
 .angular/
 dist/
 coverage/
+
+.*.sqlite3.*.lock

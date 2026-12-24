@@ -1,6 +1,7 @@
 import imaplib
 import re
 import ssl
+from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -123,13 +124,13 @@ def fetch_header(
     )
 
 
-def read_page(
+def read_pages(
     mail: Mailbox,
     previous_validity: int | None,
     previous_uid: int,
     now: datetime,
     limit: int = BATCH_LIMIT,
-) -> Page:
+) -> Iterator[Page]:
     if not 1 <= limit <= BATCH_LIMIT or now.utcoffset() is None:
         raise ValueError("Invalid acquisition limit or clock")
     checked(mail.select("INBOX", readonly=True))
@@ -140,7 +141,8 @@ def read_page(
     cursor = previous_uid if validity == previous_validity else 0
     cutoff = now - timedelta(days=7)
     if cursor == 4294967295:
-        return Page(validity, cursor, [], 0, False)
+        yield Page(validity, cursor, [], 0, False)
+        return
     # Search by calendar day and enforce the precise time window after FETCH.
     day = cutoff.astimezone(UTC).date() - timedelta(days=1)
     since = f"{day.day:02}-{MONTHS[day.month - 1]}-{day.year}"
@@ -151,15 +153,24 @@ def read_page(
     uids = [
         uid for uid in uids if uid > cursor
     ]  # n:* may include the current last UID.
-    sources = []
-    for uid in uids[:limit]:
-        source = fetch_header(mail, uid, validity, cutoff)
-        if source is not None:
-            sources.append(source)
-    return Page(
-        validity,
-        uids[min(len(uids), limit) - 1] if uids else cursor,
-        sources,
-        min(len(uids), limit),
-        len(uids) > limit,
-    )
+    if not uids:
+        yield Page(validity, cursor, [], 0, False)
+        return
+    for start in range(0, len(uids), limit):
+        batch = uids[start : start + limit]
+        sources = []
+        for uid in batch:
+            source = fetch_header(mail, uid, validity, cutoff)
+            if source is not None and source.received <= now:
+                sources.append(source)
+        yield Page(validity, batch[-1], sources, len(batch), start + limit < len(uids))
+
+
+def read_page(
+    mail: Mailbox,
+    previous_validity: int | None,
+    previous_uid: int,
+    now: datetime,
+    limit: int = BATCH_LIMIT,
+) -> Page:
+    return next(read_pages(mail, previous_validity, previous_uid, now, limit))

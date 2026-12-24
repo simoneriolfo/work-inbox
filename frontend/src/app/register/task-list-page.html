@@ -156,9 +156,7 @@
       <select name="source">
         <option value="" [selected]="!query().get('source')">Tutte</option>
         <option value="manual" [selected]="query().get('source') === 'manual'">Manuale</option>
-        <option value="email" [selected]="query().get('source') === 'email'">
-          Email sintetica
-        </option>
+        <option value="email" [selected]="query().get('source') === 'email'">Email</option>
         <option value="github" [selected]="query().get('source') === 'github'">
           Issue sintetica
         </option>

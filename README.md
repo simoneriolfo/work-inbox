@@ -1,6 +1,6 @@
 # Work Inbox
 
-Work Inbox è un’applicazione locale per organizzare richieste di lavoro e attività personali. Il registro comprende attività, progetti, etichette, dashboard e vista In attesa. La Fase 1B aggiunge l’Inbox con esempi sintetici, classificazione simulata e revisione delle proposte. Il database SQLite parte vuoto e le integrazioni reali sono disattivate.
+Work Inbox è un’applicazione locale per organizzare richieste di lavoro e attività personali. Il registro comprende attività, progetti, etichette, dashboard e vista In attesa. La Fase 1B aggiunge l’Inbox con esempi sintetici, classificazione simulata e revisione delle proposte. Il database SQLite parte vuoto. L’importazione IMAP reale si avvia esplicitamente dal terminale.
 
 Gli esiti delle verifiche sono in [STATUS.md](STATUS.md). I riferimenti di progetto sono [requisiti](REQUISITI.md), [architettura](ARCHITETTURA.md), [piano di sviluppo](PIANO_SVILUPPO_CODEX.md) e [istruzioni di sviluppo](AGENTS.md).
 
@@ -27,7 +27,7 @@ npm ci
 npm start
 ```
 
-Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0004` aggiunge lo stato IMAP simulato e conserva la coda e il registro esistenti.
+Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0006` aggiunge lo stato dell’importazione IMAP reale e conserva la coda e il registro esistenti.
 
 ## Avvio con Docker Compose
 
@@ -73,7 +73,7 @@ curl --fail-with-body --include http://127.0.0.1:8000/health
 curl --fail-with-body --include http://127.0.0.1:4200/health
 ```
 
-Dopo la migrazione `0004`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
+Dopo la migrazione `0006`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
 
 ## Flusso manuale e prova di accettazione
 
@@ -124,7 +124,7 @@ Sostituire `modello_locale:tag` con il nome esatto del modello installato. **Ver
 Dopo la migrazione, aprire **Impostazioni → Sorgente IMAP**. La simulazione parte disattivata ed è indipendente dai pulsanti degli esempi in Inbox.
 
 1. Premere **Attiva simulazione** e poi **Sincronizza**. Su un database di prova appena creato, il pannello indica due nuove fonti e due proposte. Una terza intestazione, fuori finestra, è esclusa.
-2. Aprire **Inbox**, selezionare **Email sintetica** e verificare le due proposte. Le attività vengono create solo dopo conferma umana.
+2. Aprire **Inbox**, selezionare **Email** e verificare le due proposte. Le attività vengono create solo dopo conferma umana.
 3. Sincronizzare di nuovo. Il cursore avanza solo dopo aver salvato fonti e proposte, quindi la nuova sincronizzazione mostra zero nuove fonti. **Disattiva simulazione** conserva il cursore.
 4. In caso di errore il pannello indica l’ultimo tentativo e quando si può riprovare. L’attesa parte da cinque secondi e raddoppia fino a cinque minuti. L’ultimo successo e il cursore precedente restano disponibili.
 
@@ -132,11 +132,66 @@ La lettura è limitata a `INBOX`, agli ultimi sette giorni e a un massimo di 100
 
 ### Diagnostica reale facoltativa
 
-Solo dopo autorizzazione esplicita per server, account e INBOX, il titolare può eseguire dal proprio terminale un dry-run. Il comando usa IMAP su TLS con verifica del certificato e del nome host. Richiede conferma interattiva e legge account e password senza mostrarli. Mostra soltanto esito e conteggio; non scrive nel database e non invoca il classificatore. Il pannello dell’app resta riservato alla simulazione.
+Solo dopo autorizzazione esplicita per server, account e INBOX, il titolare può eseguire dal proprio terminale un dry-run. Il comando usa IMAP su TLS con verifica del certificato e del nome host. Richiede conferma interattiva e legge account e password senza mostrarli. Mostra soltanto esito e conteggio; non scrive nel database e non invoca il classificatore. Il pannello permette di lanciare la simulazione e mostra lo stato dell’importazione reale in sola lettura.
 
 ```bash
 cd backend
-uv run --locked python -m app.imap.dry_run --approved --host imap.example.invalid --limit 10
+uv run --locked python -m app.imap.dry_run --approved --host imap.example.invalid
 ```
 
 Sostituire il server di esempio con quello autorizzato. L’adattatore usa `EXAMINE`, `UID SEARCH` e `UID FETCH` con `BODY.PEEK` sulla sola intestazione dell’oggetto. Non carica corpi, HTML o allegati. [Protocollo IMAP](https://www.rfc-editor.org/rfc/rfc9051.html) · [Client Python](https://docs.python.org/3.12/library/imaplib.html)
+
+## Dashboard Oggi e briefing
+
+Apri **Dashboard** per vedere la situazione attuale. Il briefing usa solo SQLite e mostra priorità, scadenze, attività in attesa con eventuali blocchi, nuove fonti, proposte e freschezza della sorgente IMAP simulata. Un errore di sincronizzazione è visibile separatamente dai conteggi delle novità.
+
+In **Impostazioni → Pianificazione e conservazione**, puoi attivare lo scheduler e personalizzare gli orari. Parte disattivato. Gli orari iniziali sono 09:00 e 18:00 dal lunedì al venerdì nel fuso dell’app. Mentre il backend è acceso, controlla le scadenze ogni 30 secondi e salva una sola bozza per data e fascia. Se il backend riparte nello stesso giorno, recupera le fasce già trascorse usando lo stato disponibile al momento del recupero. Il briefing attuale e le bozze salvate sono selezionabili nella dashboard.
+
+La sincronizzazione IMAP automatica richiede sia un intervallo valorizzato sia la sorgente simulata attiva. Le esecuzioni rispettano il cursore e l’attesa dopo i fallimenti. L’app resta utilizzabile in modalità manuale e simulata. L’IMAP aziendale si avvia solo dal terminale.
+
+## Backup, ripristino ed export
+
+Dalla directory `backend`, con il database aggiornato alla revisione `0006`:
+
+```bash
+uv run --locked python -m app.services.storage preview
+uv run --locked python -m app.services.storage backup
+uv run --locked python -m app.services.storage export json backups/attivita.json
+uv run --locked python -m app.services.storage export csv backups/attivita.csv
+```
+
+L’anteprima mostra conteggio e campi. L’export comprende solo ID, titolo, stato, priorità, scadenza e progetto delle attività visibili. Il backup è una copia consistente dell’intero database. Il comando usa l’API di backup SQLite e verifica integrità e chiavi esterne. [API di backup Python](https://docs.python.org/it/3.12/library/sqlite3.html#sqlite3.Connection.backup) · [Controlli SQLite](https://www.sqlite.org/pragma.html)
+
+Conserva backup ed export in una directory privata e fuori da Git. I backup possono contenere tutta la cronologia e anche i titoli esportati possono essere sensibili. I file sono creati con permessi `0600` e la destinazione deve essere nuova. Per provare un ripristino su una copia, sostituisci il nome di esempio con il percorso restituito da `backup`.
+
+```bash
+uv run --locked python -m app.services.storage restore backups/work-inbox-ESEMPIO.sqlite3 backups/ripristino-prova.sqlite3
+```
+
+Per aprire la copia, avvia un’istanza locale puntando `WORK_INBOX_DATABASE_PATH` al file ripristinato. Il comando rifiuta destinazioni esistenti e backup con schema diverso da quello corrente.
+
+La conservazione delle bozze e quella dei backup sono configurabili separatamente in **Impostazioni**. Lascia vuoto per conservarli senza scadenza. Le bozze scadute sono rimosse dal controllo periodico. Per i backup, `uv run --locked python -m app.services.storage prune` mostra il conteggio dei file scaduti e `prune --apply` li rimuove dalla directory di backup. La conservazione automatica della Fase 1D riguarda le bozze, mentre attività e fonti restano nel registro.
+
+## Checklist di rilascio locale MVP
+
+- [ ] Applicare la migrazione e verificare `/health`.
+- [ ] Creare una nota o caricare gli esempi sintetici, confermare una proposta e verificare le transizioni in Attività e nel briefing.
+- [ ] Attivare lo scheduler solo se desiderato, controllare le bozze e verificare che al riavvio non si duplichino.
+- [ ] Creare un backup, ripristinarlo su un file nuovo e verificare che task, fonti e decisioni siano presenti.
+- [ ] Conservare le copie in una directory privata e verificare i limiti di conservazione prima di rimuovere file.
+
+## Importare gli oggetti della casella aziendale
+
+Il perimetro approvato è **INBOX**, **gli ultimi sette giorni** e **solo oggetto e data di ricezione**. Il comando esamina tutti i risultati della finestra, in blocchi da 100 UID. Ogni blocco salva cursore, fonti e proposte nella stessa transazione. Una seconda esecuzione riprende dal cursore. Un cambio di UIDVALIDITY riesamina la finestra con chiavi di origine distinte.
+
+Ferma il backend prima della migrazione. Da `backend/`, aggiornalo e, dopo il test diagnostico facoltativo, avvia l’importazione.
+
+```bash
+uv run --locked alembic upgrade head
+uv run --locked python -m app.imap.dry_run --approved --host mail.cimafoundation.org
+uv run --locked python -m app.imap.import_real --approved --host mail.cimafoundation.org
+```
+
+Per l’importazione digita `IMPORTA` al prompt, poi inserisci account e password nel terminale. Le credenziali non sono salvate e l’account è rappresentato in SQLite da un identificatore derivato. Il comando non stampa oggetti o date. Non acquisisce corpi, indirizzi o allegati e non usa Ollama o servizi remoti per la classificazione.
+
+Riavviando l’app, verifica **Impostazioni → Email aziendale** e apri **Inbox → Email**. Le proposte importate sono etichettate **Email aziendale** e richiedono revisione. Il pannello non può avviare connessioni reali e lo scheduler continua a gestire solo le fonti simulate. Tratta database e backup come dati aziendali e conservali in uno spazio privato.

@@ -1,12 +1,15 @@
 <div class="page-head">
   <div>
-    <h1>Dashboard</h1>
+    <h1>Dashboard Oggi</h1>
     @if (dashboard.hasValue()) {
       <p class="muted">
         {{
-          displayDate({ kind: 'date', value: dashboard.value().today }, dashboard.value().timezone)
+          displayDate(
+            { kind: 'date', value: dashboard.value().current.today },
+            dashboard.value().current.timezone
+          )
         }}
-        · {{ dashboard.value().timezone }}
+        · {{ dashboard.value().current.timezone }}
       </p>
     }
   </div>
@@ -21,7 +24,52 @@
   <p class="error" role="alert">{{ apiError(dashboard.error()) }}</p>
   <button type="button" class="button" (click)="dashboard.reload()">Riprova</button>
 } @else if (dashboard.hasValue()) {
-  @let data = dashboard.value();
+  @let data = selected()?.snapshot ?? dashboard.value().current;
+  <section class="panel" aria-labelledby="briefing-heading">
+    <div class="section-head">
+      <h2 id="briefing-heading">Briefing</h2>
+      <button type="button" class="button" (click)="dashboard.reload()">Aggiorna</button>
+    </div>
+    <div class="form-grid">
+      <label
+        >Vista
+        <select #briefingView (change)="selection.set(briefingView.value)">
+          <option value="live" [selected]="selection() === 'live'">Situazione attuale</option>
+          @for (draft of dashboard.value().drafts; track draft.slot) {
+            <option [value]="draft.slot" [selected]="selection() === draft.slot">
+              {{ draft.slot === 'morning' ? 'Bozza mattutina' : 'Bozza serale' }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (selected(); as draft) {
+      <p class="muted">
+        Generata {{ displayDate({ kind: 'datetime', value: draft.created_at }, data.timezone) }}
+      </p>
+    }
+    <p>
+      {{ data.new_items }} nuove fonti oggi ·
+      <a routerLink="/inbox">{{ data.pending }} proposte da rivedere</a>
+    </p>
+    <p class="muted">
+      IMAP simulato · {{ imapStates[data.imap.state] }}
+      @if (data.imap.last_success) {
+        · Ultimo successo
+        {{ displayDate({ kind: 'datetime', value: data.imap.last_success }, data.timezone) }}
+      }
+    </p>
+    @if (data.real_imap; as real) {
+      <p class="muted">
+        Email aziendale ·
+        {{ real.state === 'ok' ? 'Ultima importazione riuscita' : 'Ultimo tentativo non concluso' }}
+        @if (real.last_success) {
+          · Ultimo successo
+          {{ displayDate({ kind: 'datetime', value: real.last_success }, data.timezone) }}
+        }
+      </p>
+    }
+  </section>
   <section class="summary" aria-label="Attività per stato">
     @for (status of statusKeys; track status) {
       <a class="metric" routerLink="/attivita" [queryParams]="{ status }">
@@ -50,7 +98,12 @@
         <a routerLink="/attivita/in-attesa">Vedi tutte</a>
       </div>
       @if (data.waiting.length) {
-        <app-task-rows [tasks]="data.waiting" [zone]="data.timezone" [waiting]="true" />
+        <app-task-rows
+          [tasks]="data.waiting"
+          [zone]="data.timezone"
+          [waiting]="true"
+          [waiting]="true"
+        />
       } @else {
         <p class="empty-message">Nessuna attività in attesa.</p>
       }

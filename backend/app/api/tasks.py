@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
@@ -24,7 +24,6 @@ from app.api.schemas import (
 )
 from app.db.inbox import SourceItem, TaskSource
 from app.db.models import Label, Task, TaskEvent, task_dependency
-from app.domain.dates import now_utc
 from app.domain.tasks import OPEN_STATUSES, TRANSITIONS, Priority, TaskStatus
 from app.services.task_register import (
     apply_fields,
@@ -300,9 +299,13 @@ def delete_task(task_id: Id, version: Id, db: Db):
 
 @router.get("/dashboard", response_model=DashboardView)
 def dashboard(db: Db, zone: AppZone):
-    today = datetime.now(zone).date()
-    today_iso = today.isoformat()
     db.execute(text("BEGIN"))
+    return dashboard_snapshot(db, zone, datetime.now(zone))
+
+
+def dashboard_snapshot(db, zone, now):
+    today = now.astimezone(zone).date()
+    today_iso = today.isoformat()
     status_counts = dict(
         db.execute(
             select(Task.status, func.count()).where(ACTIVE_TASK).group_by(Task.status)
@@ -312,7 +315,10 @@ def dashboard(db: Db, zone: AppZone):
     open_tasks = (ACTIVE_TASK, Task.status.in_(OPEN_STATUSES))
     overdue = or_(
         due_day < today_iso,
-        and_(func.length(Task.due_at) > 10, Task.due_at < now_utc()),
+        and_(
+            func.length(Task.due_at) > 10,
+            Task.due_at < now.astimezone(UTC).isoformat(timespec="microseconds"),
+        ),
     )
     due_today = due_day == today_iso
     scheduled = func.local_day(Task.planned_at, zone.key) == today_iso

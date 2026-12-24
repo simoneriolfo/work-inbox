@@ -4,7 +4,7 @@ export type ProposalStatus = 'pending' | 'accepted' | 'ignored' | 'linked' | 'su
 export type SourceKind = 'email' | 'github' | 'manual';
 
 export const sourceNames: Record<SourceKind, string> = {
-  email: 'Email sintetica',
+  email: 'Email',
   github: 'Issue sintetica',
   manual: 'Nota sintetica',
 };
@@ -46,6 +46,7 @@ export interface Revision {
   subject: string;
   excerpt: string;
   source_date: string;
+  real_imap?: boolean;
   state: 'processing' | 'classified' | 'invalid' | 'unavailable' | 'superseded';
   classification: 'action_required' | 'update' | 'informational' | 'uncertain' | null;
   provider: string;

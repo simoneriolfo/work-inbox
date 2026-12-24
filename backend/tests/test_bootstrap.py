@@ -49,7 +49,7 @@ def test_migration_reapply(settings, migration_config):
     with sqlite3.connect(settings.database_path) as connection:
         assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchall() == [("0004",)]
+        ).fetchall() == [("0006",)]
 
 
 @pytest.mark.parametrize(
