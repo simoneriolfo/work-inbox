@@ -2,7 +2,7 @@ from alembic import context
 
 from app.core.config import Settings
 from app.db.engine import create_sqlite_engine
-from app.db.mvp import Base
+from app.db.github import Base
 
 
 def run_migrations() -> None:

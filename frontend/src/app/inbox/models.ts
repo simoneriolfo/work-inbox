@@ -5,7 +5,7 @@ export type SourceKind = 'email' | 'github' | 'manual';
 
 export const sourceNames: Record<SourceKind, string> = {
   email: 'Email',
-  github: 'Issue sintetica',
+  github: 'GitHub',
   manual: 'Nota sintetica',
 };
 
@@ -47,6 +47,7 @@ export interface Revision {
   excerpt: string;
   source_date: string;
   real_imap?: boolean;
+  native_url?: string | null;
   state: 'processing' | 'classified' | 'invalid' | 'unavailable' | 'superseded';
   classification: 'action_required' | 'update' | 'informational' | 'uncertain' | null;
   provider: string;

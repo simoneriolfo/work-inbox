@@ -29,7 +29,7 @@ from app.inbox.ingest import (
     retryable,
 )
 from app.inbox.similarity import suggestions
-from app.inbox.source import SourceKind
+from app.inbox.source import SourceKind, native_github_link
 from app.services.task_register import (
     begin_write,
     create_task,
@@ -71,6 +71,7 @@ def revision_view(revision: SourceRevision, *, can_retry: bool = False) -> dict:
         "kind": item.kind,
         "real_imap": item.account_key.startswith("imap-real:"),
         "reference": item.reference,
+        "native_url": native_github_link(item.account_key, item.reference),
         "subject": revision.subject,
         "excerpt": revision.excerpt,
         "source_date": revision.source_date,
@@ -263,6 +264,11 @@ def decision(
 @router.post("/{proposal_id}/accept", status_code=201, dependencies=LocalWrite)
 def accept(proposal_id: Id, fields: Accept, db: Db, zone: AppZone):
     row = pending(db, proposal_id)
+    if (
+        row.revision.provider_label == "github-local"
+        and row.payload["action_kind"] == "update_task"
+    ):
+        raise HTTPException(409, detail="github_closure_review")
     task = create_task(db, TaskCreate(**fields.model_dump()), zone)
     task_id = task.id
     decision(db, row, "accepted", task)

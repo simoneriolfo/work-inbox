@@ -254,7 +254,14 @@
           <h3>Fonti Inbox</h3>
           <ul>
             @for (source of task.sources; track source.kind + source.reference) {
-              <li>{{ source.reference }} · {{ source.subject }} · rev. {{ source.revision }}</li>
+              <li>
+                @if (source.native_url; as link) {
+                  <a [href]="link" target="_blank" rel="noopener noreferrer">Apri su GitHub</a>
+                } @else {
+                  {{ source.reference }}
+                }
+                · {{ source.subject }} · rev. {{ source.revision }}
+              </li>
             }
           </ul>
         }

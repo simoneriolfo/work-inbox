@@ -135,14 +135,23 @@
           }
           @if (row.status === 'pending') {
             <div class="actions">
-              <button
-                class="button primary"
-                type="button"
-                (click)="startReview(row, 'accept')"
-                [disabled]="busy()"
-              >
-                Rivedi e accetta
-              </button>
+              @if (
+                !(
+                  row.source.kind === 'github' &&
+                  row.source.provider === 'github-local' &&
+                  row.proposal.action_kind === 'update_task'
+                )
+              ) {
+                <button
+                  class="button primary"
+                  type="button"
+                  (click)="startReview(row, 'accept')"
+                  [disabled]="busy()"
+                >
+                  Rivedi e accetta
+                </button>
+              }
+
               <button
                 class="button"
                 type="button"
@@ -290,6 +299,9 @@
 
           <details class="proof">
             <summary>Fonte e cronologia</summary>
+            @if (row.source.native_url; as link) {
+              <a [href]="link" target="_blank" rel="noopener noreferrer">Apri su GitHub</a>
+            }
             <p>{{ row.source.reference }} · {{ row.source.subject }}</p>
             <p class="plain-text muted">{{ row.source.excerpt }}</p>
             <ol class="timeline">

@@ -74,6 +74,7 @@ export interface TaskDetail extends Task {
   sources: {
     kind: string;
     reference: string;
+    native_url?: string | null;
     subject: string;
     revision: number;
     relation: string;
@@ -96,6 +97,12 @@ export interface Dashboard {
 }
 
 const errors: Record<string, string> = {
+  github_access_denied: 'Accesso GitHub negato o repository non disponibile.',
+  github_rate_limit: 'Quota GitHub raggiunta. Il pannello indica quando riprovare.',
+  github_backoff: 'Attendi l’orario indicato prima di riprovare.',
+  github_busy: 'Sincronizzazione già in corso per questo repository.',
+  github_closure_review: 'Valuta la chiusura dall’attività esistente.',
+
   imap_disabled: 'Attiva la simulazione prima di sincronizzare.',
   imap_backoff: 'Attendi l’orario indicato prima di riprovare.',
   imap_read_failed: 'La lettura IMAP è fallita. Il cursore è stato conservato.',

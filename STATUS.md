@@ -1,5 +1,28 @@
 # Stato di Work Inbox
 
+## Fase 2 completata il 24 dicembre 2026
+
+La revisione `0007` salva cursore, quota, ultimo tentativo ed esito per repository e criterio. Il connettore acquisisce issue, pull request e commenti recenti con GET, preserva i link nativi validati e crea proposte locali per la revisione. La chiusura GitHub suggerisce di valutare l’attività associata e lascia invariato il suo stato. Email e GitHub possono suggerire un’associazione per riferimento esatto o somiglianza.
+
+### Scelte e limiti
+
+- La finestra iniziale è di sette giorni. La scansione successiva applica una sovrapposizione di cinque minuti, entro la stessa finestra. I criteri disponibili sono repository scelto, assegnazioni o menzioni nel testo e nei commenti letti.
+- La simulazione è disponibile da Impostazioni. La modalità reale è un comando manuale con repository esplicito e token immesso nel terminale. Lo scope, l’account e il token reali non sono stati usati per il collaudo.
+- Il lettore usa un host fisso, non segue redirect e non invoca API di scrittura. I link esterni sono mostrati solo per fonti reali validate. Il connettore considera i commenti ordinari, con estratti limitati, e lascia fuori le discussioni inline delle review.
+
+### Verifiche eseguite
+
+| Comando o procedura | Esito osservato |
+|---|---|
+| `ruff check .`, `ruff format --check .`, `pytest -q` | Lint e formato verdi, 33 test backend superati. Verificati GET, redirect rifiutato, finestra e filtri, due pagine, replay, link nativi, chiusura senza transizione, quota e accesso negato. |
+| `alembic upgrade 0006`, `alembic upgrade head`, `alembic current`, `alembic check` | `0007 (head)` su SQLite temporaneo e schema coerente. |
+| `npm run lint`, `npm test`, `npm run build` | 5 test frontend superati, lint e build riusciti. |
+| Browser su avvio nativo in loopback | Prima sincronizzazione con due proposte, replay senza nuove proposte, chiusura suggerita ed errore di accesso visibile. Pannello verificato anche a 390 px. |
+
+### Approvazione successiva
+
+La Fase 3 resta in attesa dell’approvazione del titolare. Il collaudo della Fase 2 ha usato soltanto dati sintetici.
+
 ## Estensione IMAP aziendale approvata il 24 dicembre 2026
 
 Il titolare ha confermato il perimetro **INBOX**, **sette giorni**, **oggetto e data di ricezione**, **senza tetto totale**. La revisione `0006` aggiunge cursore e stato separati dalla simulazione. `app.imap.import_real` si avvia dal terminale con conferma interattiva e credenziali temporanee. Le proposte sono locali, a bassa confidenza e soggette a conferma umana.
@@ -32,7 +55,7 @@ Il MVP locale offre Dashboard Oggi, riepilogo live deterministico, bozze pianifi
 
 ### Approvazione successiva
 
-La Fase 2 resta in attesa dell’approvazione del titolare e dell’eventuale autorizzazione sugli ambiti GitHub.
+Il titolare ha approvato la Fase 1D e la Fase 2 con GitHub in sola lettura, finestra di sette giorni e collaudo sintetico.
 
 ## Fase 1C completata il 24 dicembre 2026
 

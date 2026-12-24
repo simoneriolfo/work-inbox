@@ -25,6 +25,7 @@ from app.api.schemas import (
 from app.db.inbox import SourceItem, TaskSource
 from app.db.models import Label, Task, TaskEvent, task_dependency
 from app.domain.tasks import OPEN_STATUSES, TRANSITIONS, Priority, TaskStatus
+from app.inbox.source import native_github_link
 from app.services.task_register import (
     apply_fields,
     begin_write,
@@ -79,6 +80,9 @@ def detail(task: Task) -> TaskDetail:
         sources=[
             TaskSourceView(
                 kind=link.item.kind,
+                native_url=native_github_link(
+                    link.item.account_key, link.item.reference
+                ),
                 reference=link.item.reference,
                 subject=link.revision.subject,
                 revision=link.revision.revision,

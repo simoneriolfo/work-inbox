@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.db.inbox import InboxProposal, SourceRevision, TaskSource
 from app.db.models import Task
+from app.inbox.source import github_keys
 
 ALIASES = {
     "verificare": "verifica",
@@ -48,7 +49,13 @@ def suggestions(db: Session, page: list[InboxProposal]) -> dict[int, list[dict]]
         return {}
 
     refs_by_task = defaultdict(set)
-    for link in db.scalars(select(TaskSource).options(joinedload(TaskSource.item))):
+    for link in db.scalars(
+        select(TaskSource).options(
+            joinedload(TaskSource.item), joinedload(TaskSource.revision)
+        )
+    ):
+        if link.item.kind == "email":
+            refs_by_task[link.task_id].update(github_keys(link.revision.subject))
         refs_by_task[link.task_id].add(
             link.item.related_reference or link.item.reference
         )
@@ -70,7 +77,12 @@ def suggestions(db: Session, page: list[InboxProposal]) -> dict[int, list[dict]]
             "proposal",
             peer.id,
             peer.payload["title"],
-            {peer.revision.item.related_reference or peer.revision.item.reference},
+            {peer.revision.item.related_reference or peer.revision.item.reference}
+            | (
+                github_keys(peer.revision.subject)
+                if peer.revision.item.kind == "email"
+                else set()
+            ),
             peer.revision.source_item_id,
             terms(peer.payload["title"]),
         )
@@ -80,7 +92,9 @@ def suggestions(db: Session, page: list[InboxProposal]) -> dict[int, list[dict]]
 
     result = {}
     for row in pending:
-        key = row.revision.item.related_reference or row.revision.item.reference
+        keys = {row.revision.item.related_reference or row.revision.item.reference}
+        if row.revision.item.kind == "email":
+            keys.update(github_keys(row.revision.subject))
         source_id = row.revision.source_item_id
         words = terms(row.payload["title"])
         found = []
@@ -89,7 +103,7 @@ def suggestions(db: Session, page: list[InboxProposal]) -> dict[int, list[dict]]
                 continue
             overlap = words & tokens
             score = len(overlap) / max(1, len(words | tokens))
-            exact = key in references
+            exact = bool(keys & references)
             if exact or (score >= 0.5 and len(overlap) >= 2):
                 found.append((exact, score, kind, row_id, title))
         found.sort(key=lambda hit: (not hit[0], -hit[1], hit[2], hit[3]))

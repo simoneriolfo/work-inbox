@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.catalog import router as catalog_router
+from app.api.github import router as github_router
 from app.api.health import router as health_router
 from app.api.imap import router as imap_router
 from app.api.inbox import router as inbox_router
@@ -88,5 +89,6 @@ def create_app(
     app.include_router(tasks_router)
     app.include_router(inbox_router)
     app.include_router(imap_router)
+    app.include_router(github_router)
     app.include_router(mvp_router)
     return app

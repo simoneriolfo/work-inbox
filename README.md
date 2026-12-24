@@ -27,7 +27,7 @@ npm ci
 npm start
 ```
 
-Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0006` aggiunge lo stato dell’importazione IMAP reale e conserva la coda e il registro esistenti.
+Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0007` aggiunge i cursori GitHub e conserva la coda e il registro esistenti.
 
 ## Avvio con Docker Compose
 
@@ -73,7 +73,7 @@ curl --fail-with-body --include http://127.0.0.1:8000/health
 curl --fail-with-body --include http://127.0.0.1:4200/health
 ```
 
-Dopo la migrazione `0006`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
+Dopo la migrazione `0007`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
 
 ## Flusso manuale e prova di accettazione
 
@@ -151,7 +151,7 @@ La sincronizzazione IMAP automatica richiede sia un intervallo valorizzato sia l
 
 ## Backup, ripristino ed export
 
-Dalla directory `backend`, con il database aggiornato alla revisione `0006`:
+Dalla directory `backend`, con il database aggiornato alla revisione `0007`:
 
 ```bash
 uv run --locked python -m app.services.storage preview
@@ -195,3 +195,21 @@ uv run --locked python -m app.imap.import_real --approved --host mail.cimafounda
 Per l’importazione digita `IMPORTA` al prompt, poi inserisci account e password nel terminale. Le credenziali non sono salvate e l’account è rappresentato in SQLite da un identificatore derivato. Il comando non stampa oggetti o date. Non acquisisce corpi, indirizzi o allegati e non usa Ollama o servizi remoti per la classificazione.
 
 Riavviando l’app, verifica **Impostazioni → Email aziendale** e apri **Inbox → Email**. Le proposte importate sono etichettate **Email aziendale** e richiedono revisione. Il pannello non può avviare connessioni reali e lo scheduler continua a gestire solo le fonti simulate. Tratta database e backup come dati aziendali e conservali in uno spazio privato.
+
+## GitHub in sola lettura
+
+Dopo la migrazione, da **Impostazioni → GitHub in sola lettura** usa **Sincronizza GitHub sintetico**. Sul database di prova, il simulatore acquisisce un’issue e una pull request in due pagine. Ripetendo il comando ottieni zero nuove proposte. **Simula chiusura issue** crea un suggerimento di aggiornamento. **Simula accesso negato** mostra l’errore senza avanzare il cursore. Nell’Inbox GitHub puoi associare la fonte a un’attività. Una chiusura esterna richiede una decisione sulla relativa attività locale.
+
+Per verificare la deduplicazione tra fonti, carica anche gli esempi sintetici nell’Inbox. L’email sul raster e l’issue del simulatore si suggeriscono a vicenda per somiglianza. Un riferimento esplicito, come `owner/repo#123` nell’oggetto della mail, consente anche il confronto esatto.
+
+### Accesso reale facoltativo
+
+La prova reale è riservata al titolare, dopo aver individuato un repository autorizzato. Dalla directory `backend/`, indica un solo repository per esecuzione. Usa un token fine-grained a breve scadenza, limitato a quel repository con **Issues** e **Pull requests** in sola lettura. Il terminale chiede il token senza mostrarlo e l’app non lo salva. Il connettore ChatGPT è indipendente da quello dell’app. [API Issues e permessi](https://docs.github.com/en/rest/issues/issues#list-repository-issues)
+
+```bash
+uv run --locked python -m app.github.import_readonly --approved --repo OWNER/REPO --dry-run
+```
+
+Sostituisci `OWNER/REPO` con il repository approvato. Il dry-run mostra solo il conteggio e lascia intatto SQLite. Se l’esito è positivo e l’importazione di quel repository è autorizzata, puoi ripetere il comando senza `--dry-run`. Il criterio predefinito è il repository selezionato. Per restringerlo usa `--criterion assigned --login LOGIN` oppure `--criterion mentioned --login LOGIN`.
+
+La prima acquisizione considera gli elementi aggiornati negli ultimi sette giorni. Le successive rileggono cinque minuti di sovrapposizione, sempre entro sette giorni. Il connettore usa solo GET verso `api.github.com`, mostra i link nativi validati e si ferma in caso di accesso negato o quota. Dopo un errore il cursore resta all’ultimo successo e le revisioni già salvate sono riutilizzate. Legge i commenti recenti della conversazione associata agli elementi selezionati, escluse le discussioni inline di revisione. Conserva solo riferimenti ed estratti limitati. [Paginazione REST](https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api) · [Commenti di issue e pull request](https://docs.github.com/en/rest/issues/comments)

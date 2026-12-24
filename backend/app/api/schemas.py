@@ -187,6 +187,7 @@ class EventView(BaseModel):
 
 class TaskSourceView(BaseModel):
     kind: str
+    native_url: str | None = None
     reference: str
     subject: str
     revision: int

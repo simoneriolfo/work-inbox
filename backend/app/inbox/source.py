@@ -41,3 +41,24 @@ def normalize(source: Source) -> Source:
             " ".join(line.split()) for line in clean(source.text).splitlines()
         )[:1600],
     )
+
+
+_GITHUB_PATH = r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}"
+_GITHUB_LINK = re.compile(
+    rf"https://github\.com/({_GITHUB_PATH})/(?:issues|pull)/([1-9][0-9]*)"
+)
+_GITHUB_REFERENCE = re.compile(rf"(?<![\w/])({_GITHUB_PATH})#([1-9][0-9]*)\b")
+
+
+def github_keys(value: str) -> set[str]:
+    return {
+        f"github:{repo.casefold()}#{number}"
+        for pattern in (_GITHUB_LINK, _GITHUB_REFERENCE)
+        for repo, number in pattern.findall(value)
+    }
+
+
+def native_github_link(account_key: str, reference: str) -> str | None:
+    if account_key == "github-real" and _GITHUB_LINK.fullmatch(reference):
+        return reference
+    return None
