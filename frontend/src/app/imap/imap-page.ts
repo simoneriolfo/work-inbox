@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { GithubPanel } from '../github/github-panel';
 import { SchedulePanel } from '../mvp/schedule-panel';
 import { apiError, RegisterApi } from '../register/api';
+import { TeamsPanel } from '../teams/teams-panel';
 import { displayDate } from '../register/dates';
 
 interface SourceStatus {
@@ -21,7 +22,7 @@ interface SourceStatus {
 
 @Component({
   selector: 'app-imap-page',
-  imports: [RouterLink, SchedulePanel, GithubPanel],
+  imports: [RouterLink, SchedulePanel, GithubPanel, TeamsPanel],
   templateUrl: './imap-page.html',
 })
 export class ImapPage {

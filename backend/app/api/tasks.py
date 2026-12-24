@@ -108,7 +108,7 @@ class TaskQuery(Input):
     label_id: Id | None = None
     due_from: date | None = None
     due_to: date | None = None
-    source: Literal["manual", "email", "github"] | None = None
+    source: Literal["manual", "email", "github", "teams"] | None = None
     sort: Literal["updated", "due", "priority", "follow_up"] = "updated"
     limit: int = Query(default=30, ge=1, le=100)
     offset: int = Query(default=0, ge=0, le=1000000)

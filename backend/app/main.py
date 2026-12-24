@@ -16,6 +16,7 @@ from app.api.imap import router as imap_router
 from app.api.inbox import router as inbox_router
 from app.api.mvp import router as mvp_router
 from app.api.tasks import router as tasks_router
+from app.api.teams import router as teams_router
 from app.core.config import Settings
 from app.db.engine import create_sqlite_engine
 from app.imap.fake import demo_mailbox
@@ -90,5 +91,6 @@ def create_app(
     app.include_router(inbox_router)
     app.include_router(imap_router)
     app.include_router(github_router)
+    app.include_router(teams_router)
     app.include_router(mvp_router)
     return app

@@ -97,6 +97,9 @@ export interface Dashboard {
 }
 
 const errors: Record<string, string> = {
+  teams_unavailable: 'Accesso Teams non disponibile per l’ambito selezionato.',
+  teams_throttled: 'Quota Teams raggiunta. Il pannello indica quando riprovare.',
+  teams_backoff: 'Attendi l’orario indicato prima di riprovare.',
   github_access_denied: 'Accesso GitHub negato o repository non disponibile.',
   github_rate_limit: 'Quota GitHub raggiunta. Il pannello indica quando riprovare.',
   github_backoff: 'Attendi l’orario indicato prima di riprovare.',

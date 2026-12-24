@@ -1,5 +1,22 @@
 # Stato di Work Inbox
 
+## Fase 3 completata il 24 dicembre 2026
+
+La revisione `0008` aggiunge Teams sintetico alla coda e al filtro delle attività. La simulazione di sola lettura limita l’acquisizione a messaggi e risposte degli ultimi sette giorni. Le richieste esplicite generano proposte da rivedere, con riferimenti locali e suggerimenti per thread. Acquisizione, revisioni e avanzamento del cursore usano una sola transazione.
+
+Il pannello mostra accesso negato, quota e alternativa manuale. Il collegamento reale risulta non disponibile in attesa di verificare registrazione, consenso del tenant, ambito e vincoli temporali di Microsoft Graph. Il collaudo ha usato dati sintetici.
+
+### Verifiche eseguite
+
+| Comando o procedura | Esito osservato |
+|---|---|
+| `ruff check .`, `ruff format --check .`, `pytest` | Lint e formato riusciti, 36 test superati. Verificati chat e canale, finestra, risposte, replay, modifiche, raggruppamento, esclusione delle conversazioni informative, accesso negato e quota. |
+| Migrazione da `0007` a `0008` e `alembic check` su SQLite di prova | Schema coerente. Conservati fonti, proposte e collegamenti alle attività. |
+| `npm run lint`, `npm test`, `npm run build` | Lint e build riusciti, 5 test superati. |
+| Browser su avvio locale | Backend disponibile, due proposte alla prima sincronizzazione, zero alla seconda, una nuova revisione dopo la modifica, accesso negato visibile e Inbox filtrata su Teams con riferimenti in comune. |
+
+La Fase 4 attende l’approvazione del titolare.
+
 ## Fase 2 completata il 24 dicembre 2026
 
 La revisione `0007` salva cursore, quota, ultimo tentativo ed esito per repository e criterio. Il connettore acquisisce issue, pull request e commenti recenti con GET, preserva i link nativi validati e crea proposte locali per la revisione. La chiusura GitHub suggerisce di valutare l’attività associata e lascia invariato il suo stato. Email e GitHub possono suggerire un’associazione per riferimento esatto o somiglianza.
@@ -21,7 +38,7 @@ La revisione `0007` salva cursore, quota, ultimo tentativo ed esito per reposito
 
 ### Approvazione successiva
 
-La Fase 3 resta in attesa dell’approvazione del titolare. Il collaudo della Fase 2 ha usato soltanto dati sintetici.
+Il titolare ha approvato la Fase 2 e autorizzato la Fase 3. Il collaudo della Fase 2 ha usato soltanto dati sintetici.
 
 ## Estensione IMAP aziendale approvata il 24 dicembre 2026
 

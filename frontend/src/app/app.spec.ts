@@ -47,6 +47,7 @@ describe('Work Inbox', () => {
       )) {
         const responses: Record<string, unknown> = {
           '/api/sources/github': { rows: [] },
+          '/api/sources/teams': { real_available: false, rows: [] },
           '/api/sources/imap/real': null,
           '/api/sources/imap': { enabled: false, last_success: null },
           '/api/config': { timezone: 'Europe/Rome' },

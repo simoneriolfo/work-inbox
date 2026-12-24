@@ -1,7 +1,7 @@
 import { HttpParams } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import {
   apiError,
@@ -42,7 +42,9 @@ export class InboxPage {
   private readonly api = inject(RegisterApi);
 
   protected readonly filter = signal<ProposalStatus>('pending');
-  protected readonly source = signal<SourceKind | ''>('');
+  protected readonly source = signal<SourceKind | ''>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('source') === 'teams' ? 'teams' : '',
+  );
   protected readonly page = signal(0);
   protected readonly review = signal<{ id: number; mode: ReviewMode } | null>(null);
   protected readonly busy = signal(false);

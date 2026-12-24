@@ -27,7 +27,7 @@ npm ci
 npm start
 ```
 
-Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0007` aggiunge i cursori GitHub e conserva la coda e il registro esistenti.
+Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0008` aggiunge Teams sintetico e conserva la coda e il registro esistenti.
 
 ## Avvio con Docker Compose
 
@@ -73,7 +73,7 @@ curl --fail-with-body --include http://127.0.0.1:8000/health
 curl --fail-with-body --include http://127.0.0.1:4200/health
 ```
 
-Dopo la migrazione `0007`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
+Dopo la migrazione `0008`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
 
 ## Flusso manuale e prova di accettazione
 
@@ -151,7 +151,7 @@ La sincronizzazione IMAP automatica richiede sia un intervallo valorizzato sia l
 
 ## Backup, ripristino ed export
 
-Dalla directory `backend`, con il database aggiornato alla revisione `0007`:
+Dalla directory `backend`, con il database aggiornato alla revisione `0008`:
 
 ```bash
 uv run --locked python -m app.services.storage preview
@@ -213,3 +213,15 @@ uv run --locked python -m app.github.import_readonly --approved --repo OWNER/REP
 Sostituisci `OWNER/REPO` con il repository approvato. Il dry-run mostra solo il conteggio e lascia intatto SQLite. Se l’esito è positivo e l’importazione di quel repository è autorizzata, puoi ripetere il comando senza `--dry-run`. Il criterio predefinito è il repository selezionato. Per restringerlo usa `--criterion assigned --login LOGIN` oppure `--criterion mentioned --login LOGIN`.
 
 La prima acquisizione considera gli elementi aggiornati negli ultimi sette giorni. Le successive rileggono cinque minuti di sovrapposizione, sempre entro sette giorni. Il connettore usa solo GET verso `api.github.com`, mostra i link nativi validati e si ferma in caso di accesso negato o quota. Dopo un errore il cursore resta all’ultimo successo e le revisioni già salvate sono riutilizzate. Legge i commenti recenti della conversazione associata agli elementi selezionati, escluse le discussioni inline di revisione. Conserva solo riferimenti ed estratti limitati. [Paginazione REST](https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api) · [Commenti di issue e pull request](https://docs.github.com/en/rest/issues/comments)
+
+## Microsoft Teams in sola lettura
+
+Usa un database di prova come descritto nel flusso di accettazione, migra a `0008` e apri **Impostazioni → Microsoft Teams in sola lettura**.
+
+1. Seleziona **Canale sintetico** e premi **Sincronizza Teams sintetico**. Sul database vuoto il risultato è di quattro messaggi recenti e due proposte, una dal messaggio iniziale e una dalla risposta. Il messaggio di otto giorni fa, le citazioni e la conversazione informativa non generano proposte.
+2. Apri **Inbox Teams** per vedere i riferimenti al thread e le proposte correlate. Ripeti la sincronizzazione e verifica zero nuove proposte. **Simula modifica** produce una nuova revisione che sostituisce la proposta precedente se era ancora da rivedere.
+3. Prova **Chat sintetica** per verificare il cursore separato. **Simula accesso negato** mostra l’errore e conserva l’ultimo successo. **Simula quota raggiunta** indica da quando puoi riprovare. **Inserisci una nota manuale** apre l’inserimento locale.
+
+La simulazione acquisisce solo messaggi e risposte creati negli ultimi sette giorni. Il cursore per ambito considera le modifiche con cinque minuti di sovrapposizione, sempre entro la finestra. Le proposte richiedono revisione. I riferimenti dei thread sintetici sono locali.
+
+Il collegamento reale è segnato come non disponibile. La Fase 3 non usa credenziali, rete Microsoft, allegati o chiamate di scrittura. Prima di attivare un accesso reale occorre verificare registrazione e consenso nel tenant, ambiti autorizzati e rispetto della finestra anche lato lettura. Microsoft Graph indica `Chat.Read` per le chat e `ChannelMessage.Read.All` per i canali con permessi delegati. Per le chat consente un filtro temporale su `lastModifiedDateTime`, mentre l’elenco dei messaggi dei canali non offre un filtro per data. [Documentazione Graph per le chat](https://learn.microsoft.com/en-us/graph/api/chat-list-messages?view=graph-rest-1.0), [documentazione Graph per i canali](https://learn.microsoft.com/en-us/graph/api/channel-list-messages?view=graph-rest-1.0).

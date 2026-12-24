@@ -1,11 +1,12 @@
 import { Priority } from '../register/api';
 
 export type ProposalStatus = 'pending' | 'accepted' | 'ignored' | 'linked' | 'superseded';
-export type SourceKind = 'email' | 'github' | 'manual';
+export type SourceKind = 'email' | 'github' | 'teams' | 'manual';
 
 export const sourceNames: Record<SourceKind, string> = {
   email: 'Email',
   github: 'GitHub',
+  teams: 'Teams sintetico',
   manual: 'Nota sintetica',
 };
 

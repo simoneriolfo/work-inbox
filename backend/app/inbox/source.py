@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Literal
 
-SourceKind = Literal["email", "github", "manual"]
+SourceKind = Literal["email", "github", "manual", "teams"]
 _URL = re.compile(r"https?://[^\s<>]+", re.IGNORECASE)
 
 

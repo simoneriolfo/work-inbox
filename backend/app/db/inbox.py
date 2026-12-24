@@ -11,7 +11,7 @@ class SourceItem(Base):
             "kind", "account_key", "external_key", name="uq_source_item_origin"
         ),
         CheckConstraint(
-            "kind IN ('email','github','manual')", name="ck_source_item_kind"
+            "kind IN ('email','github','manual','teams')", name="ck_source_item_kind"
         ),
     )
 

@@ -1,0 +1,55 @@
+<section class="panel" aria-labelledby="teams-heading">
+  <h2 id="teams-heading">Microsoft Teams in sola lettura</h2>
+  @if (status.hasValue() && !status.value().real_available) {
+    <p>Collegamento reale non disponibile. La simulazione usa solo dati sintetici.</p>
+  }
+  <p class="muted">Finestra di sette giorni per messaggi e risposte.</p>
+  <label for="teams-scope">Ambito della simulazione</label>
+  <select
+    id="teams-scope"
+    #scopeInput
+    [value]="scope()"
+    [disabled]="busy()"
+    (change)="choose(scopeInput.value)"
+  >
+    <option value="channel">Canale sintetico</option>
+    <option value="chat">Chat sintetica</option>
+  </select>
+  <div class="actions">
+    <button class="button" type="button" [disabled]="busy()" (click)="simulate('normal')">
+      Sincronizza Teams sintetico
+    </button>
+    <button
+      class="button"
+      type="button"
+      [disabled]="busy() || scope() !== 'channel' || !run()?.last_success"
+      (click)="simulate('edit')"
+    >
+      Simula modifica
+    </button>
+    <button class="button" type="button" [disabled]="busy()" (click)="simulate('access')">
+      Simula accesso negato
+    </button>
+    <button class="button" type="button" [disabled]="busy()" (click)="simulate('quota')">
+      Simula quota raggiunta
+    </button>
+  </div>
+  @if (error() || status.error()) {
+    <p class="error" role="alert">{{ error() || apiError(status.error()) }}</p>
+  } @else if (run()?.error; as detail) {
+    <p class="error" role="alert">{{ savedError(detail) }}</p>
+  }
+  @if (run(); as result) {
+    <p role="status">
+      Ultimo successo {{ format(result.last_success) }} · {{ result.scanned }} messaggi esaminati ·
+      {{ result.proposals }} nuove proposte
+    </p>
+    @if (result.retry_at) {
+      <p>Riprova dopo {{ format(result.retry_at) }}.</p>
+    }
+  }
+  <div class="actions">
+    <a routerLink="/inbox" [queryParams]="{ source: 'teams' }">Apri l’Inbox Teams</a>
+    <a routerLink="/attivita" [queryParams]="{ nuova: 'nota' }">Inserisci una nota manuale</a>
+  </div>
+</section>
