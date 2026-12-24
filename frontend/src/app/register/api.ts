@@ -96,6 +96,9 @@ export interface Dashboard {
 }
 
 const errors: Record<string, string> = {
+  imap_disabled: 'Attiva la simulazione prima di sincronizzare.',
+  imap_backoff: 'Attendi l’orario indicato prima di riprovare.',
+  imap_read_failed: 'La lettura IMAP è fallita. Il cursore è stato conservato.',
   invalid_request: 'Controlla i valori inseriti, inclusi campi obbligatori e intervalli di date.',
   task_not_found: 'Questa attività non è più disponibile.',
   data_conflict: 'Il nome è già in uso o la modifica è incompatibile con i dati salvati.',

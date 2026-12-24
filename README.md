@@ -27,7 +27,7 @@ npm ci
 npm start
 ```
 
-Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0003` aggiunge le tabelle dell’Inbox e conserva il registro esistente.
+Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0004` aggiunge lo stato IMAP simulato e conserva la coda e il registro esistenti.
 
 ## Avvio con Docker Compose
 
@@ -73,7 +73,7 @@ curl --fail-with-body --include http://127.0.0.1:8000/health
 curl --fail-with-body --include http://127.0.0.1:4200/health
 ```
 
-Dopo la migrazione `0003`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
+Dopo la migrazione `0004`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
 
 ## Flusso manuale e prova di accettazione
 
@@ -118,3 +118,25 @@ export WORK_INBOX_OLLAMA_PORT=11434
 ```
 
 Sostituire `modello_locale:tag` con il nome esatto del modello installato. **Verifica disponibilità** consulta l’elenco locale dei modelli senza inviare testo da classificare. Il caricamento degli esempi invia solo il testo sintetico all’istanza scelta. Se Ollama o il modello non sono disponibili, l’Inbox segnala l’errore e permette la revisione manuale. Compose usa il classificatore simulato. Nessun fallback remoto è configurato.
+
+## Provare IMAP con la casella sintetica
+
+Dopo la migrazione, aprire **Impostazioni → Sorgente IMAP**. La simulazione parte disattivata ed è indipendente dai pulsanti degli esempi in Inbox.
+
+1. Premere **Attiva simulazione** e poi **Sincronizza**. Su un database di prova appena creato, il pannello indica due nuove fonti e due proposte. Una terza intestazione, fuori finestra, è esclusa.
+2. Aprire **Inbox**, selezionare **Email sintetica** e verificare le due proposte. Le attività vengono create solo dopo conferma umana.
+3. Sincronizzare di nuovo. Il cursore avanza solo dopo aver salvato fonti e proposte, quindi la nuova sincronizzazione mostra zero nuove fonti. **Disattiva simulazione** conserva il cursore.
+4. In caso di errore il pannello indica l’ultimo tentativo e quando si può riprovare. L’attesa parte da cinque secondi e raddoppia fino a cinque minuti. L’ultimo successo e il cursore precedente restano disponibili.
+
+La lettura è limitata a `INBOX`, agli ultimi sette giorni e a un massimo di 100 intestazioni per esecuzione. Il cursore usa `UIDVALIDITY` e UID. Se cambia la validità, la scansione riparte da una finestra di sette giorni; i riferimenti di vecchia e nuova generazione restano distinti.
+
+### Diagnostica reale facoltativa
+
+Solo dopo autorizzazione esplicita per server, account e INBOX, il titolare può eseguire dal proprio terminale un dry-run. Il comando usa IMAP su TLS con verifica del certificato e del nome host. Richiede conferma interattiva e legge account e password senza mostrarli. Mostra soltanto esito e conteggio; non scrive nel database e non invoca il classificatore. Il pannello dell’app resta riservato alla simulazione.
+
+```bash
+cd backend
+uv run --locked python -m app.imap.dry_run --approved --host imap.example.invalid --limit 10
+```
+
+Sostituire il server di esempio con quello autorizzato. L’adattatore usa `EXAMINE`, `UID SEARCH` e `UID FETCH` con `BODY.PEEK` sulla sola intestazione dell’oggetto. Non carica corpi, HTML o allegati. [Protocollo IMAP](https://www.rfc-editor.org/rfc/rfc9051.html) · [Client Python](https://docs.python.org/3.12/library/imaplib.html)

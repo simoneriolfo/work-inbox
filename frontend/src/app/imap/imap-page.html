@@ -1,0 +1,75 @@
+<div class="page-head"><h1>Impostazioni</h1></div>
+<section class="panel" aria-labelledby="imap-heading">
+  <div class="section-head">
+    <h2 id="imap-heading">Sorgente IMAP</h2>
+    <span class="tag">Simulazione</span>
+  </div>
+  <p class="muted">
+    Casella INBOX sintetica. Acquisisce solo l’oggetto e la data delle email. La connessione a
+    caselle reali è disattivata.
+  </p>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (busy() || source.isLoading()) {
+    <p role="status">Aggiornamento dello stato…</p>
+  }
+  @if (source.error()) {
+    <p class="error" role="alert">{{ apiError(source.error()) }}</p>
+    <button class="button" type="button" (click)="source.reload()">Riprova</button>
+  } @else if (source.hasValue()) {
+    @let data = source.value();
+    @if (data.error) {
+      <p class="error" role="alert">
+        Ultimo tentativo fallito. Il cursore è stato conservato. Riprova dopo
+        {{ format(data.retry_at) }}.
+      </p>
+    }
+    <dl class="facts">
+      <div>
+        <dt>Stato</dt>
+        <dd>{{ data.enabled ? 'Attiva' : 'Disattivata' }}</dd>
+      </div>
+      <div>
+        <dt>Ultimo tentativo</dt>
+        <dd>{{ format(data.last_attempt) }}</dd>
+      </div>
+      <div>
+        <dt>Ultimo successo</dt>
+        <dd>{{ data.last_success ? format(data.last_success) : 'Mai sincronizzata' }}</dd>
+      </div>
+      <div>
+        <dt>Intestazioni esaminate</dt>
+        <dd>{{ data.scanned }}</dd>
+      </div>
+      <div>
+        <dt>Nuove fonti</dt>
+        <dd>{{ data.imported }}</dd>
+      </div>
+      <div>
+        <dt>Nuove proposte</dt>
+        <dd>{{ data.proposals }}</dd>
+      </div>
+    </dl>
+    @if (data.more) {
+      <p>Altri messaggi disponibili. Avvia un’altra sincronizzazione per continuare.</p>
+    }
+    <div class="actions">
+      <button class="button" type="button" [disabled]="busy()" (click)="update(!data.enabled)">
+        {{ data.enabled ? 'Disattiva simulazione' : 'Attiva simulazione' }}
+      </button>
+      <button
+        class="button primary"
+        type="button"
+        [disabled]="!data.enabled || busy()"
+        (click)="update()"
+      >
+        Sincronizza
+      </button>
+      <a routerLink="/inbox">Vai all’Inbox</a>
+    </div>
+  }
+</section>

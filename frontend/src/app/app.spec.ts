@@ -46,6 +46,7 @@ describe('Work Inbox', () => {
         req.url.startsWith('/api/'),
       )) {
         const responses: Record<string, unknown> = {
+          '/api/sources/imap': { enabled: false, last_success: null },
           '/api/config': { timezone: 'Europe/Rome' },
           '/api/inbox': { items: [], total: 0 },
           '/api/inbox/provider': { name: 'mock', available: true },

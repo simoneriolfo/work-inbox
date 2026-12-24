@@ -9,10 +9,12 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.catalog import router as catalog_router
 from app.api.health import router as health_router
+from app.api.imap import router as imap_router
 from app.api.inbox import router as inbox_router
 from app.api.tasks import router as tasks_router
 from app.core.config import Settings
 from app.db.engine import create_sqlite_engine
+from app.imap.fake import demo_mailbox
 from app.inbox.classifier import MockProvider, OllamaProvider, Provider
 
 
@@ -33,6 +35,7 @@ def create_app(
     app = FastAPI(title="Work Inbox", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.state.timezone = settings.timezone
+    app.state.imap_simulator = demo_mailbox
     if inbox_provider is not None:
         app.state.inbox_provider = inbox_provider
     elif settings.classifier_provider == "ollama" and settings.ollama_model:
@@ -73,4 +76,5 @@ def create_app(
     app.include_router(catalog_router)
     app.include_router(tasks_router)
     app.include_router(inbox_router)
+    app.include_router(imap_router)
     return app

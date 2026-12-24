@@ -5,7 +5,7 @@ import { DashboardPage } from './register/dashboard-page';
 import { ProjectsPage } from './register/projects-page';
 import { TaskDetailPage } from './register/task-detail-page';
 import { TaskListPage } from './register/task-list-page';
-import { SectionPage } from './section-page';
+import { ImapPage } from './imap/imap-page';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -25,15 +25,6 @@ export const routes: Routes = [
     data: { waiting: false },
   },
   { path: 'progetti', title: 'Progetti | Work Inbox', component: ProjectsPage },
-  {
-    path: 'impostazioni',
-    title: 'Impostazioni | Work Inbox',
-    component: SectionPage,
-    data: {
-      title: 'Impostazioni',
-      emptyTitle: 'Sorgenti disattivate',
-      description: 'Email, GitHub e Teams sono disattivati. L’app è in modalità simulata.',
-    },
-  },
+  { path: 'impostazioni', title: 'Impostazioni | Work Inbox', component: ImapPage },
   { path: '**', redirectTo: 'dashboard' },
 ];

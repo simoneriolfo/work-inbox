@@ -77,8 +77,11 @@ def claim(
     db: Session,
     source: Source,
     provider: Provider,
+    *,
+    atomic: bool = False,
 ) -> tuple[int, int] | Literal["replay", "superseded"]:
-    begin_write(db)
+    if not atomic:
+        begin_write(db)
     item = db.scalar(
         select(SourceItem).where(
             SourceItem.kind == source.kind,
@@ -107,9 +110,11 @@ def claim(
     )
     if previous is not None:
         if previous.content_hash != fingerprint:
-            db.rollback()
+            if not atomic:
+                db.rollback()
             raise RevisionConflict
-        db.commit()
+        if not atomic:
+            db.commit()
         return "replay"
 
     latest = current is None or source.revision > current
@@ -145,7 +150,8 @@ def claim(
             ),
         )
     result = (revision.id, revision.attempt) if latest else "superseded"
-    db.commit()
+    if not atomic:
+        db.commit()
     return result
 
 
@@ -190,6 +196,8 @@ def classify(
     source: Source,
     provider: Provider,
     zone: ZoneInfo,
+    *,
+    atomic: bool = False,
 ) -> tuple[str, int]:
     output = None
     try:
@@ -201,7 +209,8 @@ def classify(
         state = "invalid"
 
     revision_id, attempt = claim_id
-    begin_write(db)
+    if not atomic:
+        begin_write(db)
     revision = db.get(SourceRevision, revision_id)
     if revision.attempt != attempt or revision.state != "processing":
         db.rollback()
@@ -209,7 +218,8 @@ def classify(
     if revision.revision != latest_revision(db, revision.source_item_id):
         revision.state = "superseded"
         audit(db, revision_id, "superseded")
-        db.commit()
+        if not atomic:
+            db.commit()
         return "superseded", 0
     revision.state = state
     revision.classification = output.classification if output else None
@@ -248,13 +258,21 @@ def classify(
         db.flush()
         audit(db, revision_id, "proposed", row.id)
         created += 1
-    db.commit()
+    if not atomic:
+        db.commit()
     return state, created
 
 
-def ingest(db: Session, source: Source, provider: Provider, zone: ZoneInfo):
+def ingest(
+    db: Session,
+    source: Source,
+    provider: Provider,
+    zone: ZoneInfo,
+    *,
+    atomic: bool = False,
+):
     source = normalize(source)
-    identifier = claim(db, source, provider)
+    identifier = claim(db, source, provider, atomic=atomic)
     if isinstance(identifier, str):
         return identifier, 0
-    return classify(db, identifier, source, provider, zone)
+    return classify(db, identifier, source, provider, zone, atomic=atomic)

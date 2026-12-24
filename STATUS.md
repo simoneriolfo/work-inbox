@@ -1,5 +1,28 @@
 # Stato di Work Inbox
 
+## Fase 1C completata il 24 dicembre 2026
+
+L’adattatore IMAP acquisisce soltanto l’oggetto e la data di ricezione. Il pannello Impostazioni gestisce una casella sintetica, disattivata di default, con stato, conteggi, ultimo successo ed errori. La revisione `0004` salva il cursore `UIDVALIDITY`/UID e l’attesa dopo gli errori. L’Inbox riceve proposte revisionabili tramite il mock.
+
+### Scelte e limiti
+
+- La sincronizzazione HTTP usa esclusivamente la casella sintetica. Il dry-run reale è un comando interattivo separato per il titolare e richiede previa autorizzazione. Nel collaudo non sono state usate caselle reali o credenziali.
+- È ammessa soltanto INBOX, con una finestra di sette giorni, massimo 100 UID per esecuzione e massimo 2048 byte per intestazione. Nessuna acquisizione di corpo, HTML, allegati o indirizzi. L’importazione reale non è attivata.
+- In caso di errore il cursore rimane fermo e il tentativo successivo è soggetto a backoff. Dopo un cambio di `UIDVALIDITY`, la finestra viene riesaminata con nuovi riferimenti. La persistenza delle proposte e del cursore avviene nella stessa transazione.
+
+### Verifiche eseguite
+
+| Comando o procedura | Esito osservato |
+|---|---|
+| `ruff check .`, `ruff format --check .`, `pytest -q` | Lint e formato verdi, 25 test backend passati. Il server finto su socket locale ha osservato `EXAMINE`, `UID SEARCH` e `UID FETCH` con `BODY.PEEK` e nessun comando mutante. Verificati anche flag invariati, limiti, backoff, ripresa, replay, cambio di UIDVALIDITY e impostazioni TLS. |
+| `alembic upgrade 0003`, `alembic upgrade head`, `alembic current`, `alembic check` | `0004 (head)` su SQLite temporaneo e schema coerente. |
+| `npm run lint`, `npm test`, `npm run build` | Lint e build verdi, 5 test frontend passati. |
+| Avvio nativo e browser su loopback | Provati attivazione, sincronizzazione, seconda lettura senza nuove proposte e passaggio all’Inbox. A 390 px il pannello non ha mostrato scorrimento orizzontale. |
+
+### Approvazione successiva
+
+La Fase 1D resta in attesa dell’approvazione del titolare. L’accesso a una casella reale richiede un’autorizzazione distinta.
+
 ## Fase 1B completata il 23 dicembre 2026
 
 L’Inbox acquisisce fonti sintetiche, valida le proposte e permette di accettarle con modifiche, ignorarle o associarle a un’attività esistente. Una seconda acquisizione della stessa revisione non aggiunge proposte. Ogni decisione è registrata e le fonti associate si vedono nel dettaglio dell’attività.
@@ -29,9 +52,9 @@ L’Inbox acquisisce fonti sintetiche, valida le proposte e permette di accettar
 | `docker compose config --quiet`, avvio Compose con override di build e smoke test su loopback | Inbox e `/health` disponibili via Nginx. Acquisizione, replay e accettazione verificati via API. Migrazione e chiavi esterne valide sul volume sintetico, rimosso dopo il collaudo. |
 | `git diff --check` e controllo dei file modificati | Nessun database, log, ambiente locale o credenziale nelle modifiche. |
 
-### Approvazione successiva
+### Approvazione
 
-La Fase 1C, dedicata all’adattatore IMAP in sola lettura, resta in attesa di approvazione. L’eventuale accesso a una casella reale richiede un’autorizzazione separata.
+Il titolare ha approvato la Fase 1B e autorizzato la Fase 1C con dati sintetici.
 
 ## Fase 1A completata il 23 dicembre 2026
 
