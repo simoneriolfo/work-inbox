@@ -1,0 +1,295 @@
+<div class="page-head">
+  <h1>Settimana</h1>
+  <div class="actions">
+    <a class="button" routerLink="/attivita/in-attesa">In attesa</a>
+    <a class="button primary" routerLink="/attivita" [queryParams]="{ nuova: 'attivita' }"
+      >Nuova attività</a
+    >
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Periodo e carico</h2>
+  <form (submit)="apply($event)">
+    <div class="form-grid">
+      <label
+        >Giorno della settimana
+        <input
+          type="date"
+          name="day"
+          min="0002-01-01"
+          max="9998-12-31"
+          [value]="report.hasValue() ? report.value().week_start : filters().day"
+        />
+      </label>
+      <label
+        >Progetto
+        <select name="project">
+          <option value="" [selected]="!filters().project">Tutti</option>
+          <option value="0" [selected]="filters().project === '0'">Da classificare</option>
+          @if (projects.hasValue()) {
+            @for (project of projects.value(); track project.id) {
+              <option [value]="project.id" [selected]="filters().project === project.id.toString()">
+                {{ project.name }}
+              </option>
+            }
+          }
+        </select>
+      </label>
+      <label
+        >Capacità giornaliera per i suggerimenti (min)
+        <input
+          type="number"
+          name="capacity"
+          min="15"
+          max="1440"
+          required
+          [value]="filters().capacity"
+        />
+      </label>
+    </div>
+    <div class="actions">
+      <button type="submit" class="button" [disabled]="saving()">Applica filtri</button>
+      @if (report.hasValue()) {
+        @let start = report.value().week_start;
+        <button
+          type="button"
+          class="button"
+          [disabled]="saving() || start <= '0002-01-07'"
+          (click)="move(start, -7)"
+        >
+          Settimana precedente
+        </button>
+        <button type="button" class="button" [disabled]="saving()" (click)="move(start, 0)">
+          Settimana corrente
+        </button>
+        <button
+          type="button"
+          class="button"
+          [disabled]="saving() || start >= '9998-12-25'"
+          (click)="move(start, 7)"
+        >
+          Settimana successiva
+        </button>
+      }
+    </div>
+  </form>
+  @if (projects.error()) {
+    <p class="error" role="alert">{{ apiError(projects.error()) }}</p>
+  }
+</section>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (notice()) {
+  <p role="status">{{ notice() }}</p>
+}
+@if (report.isLoading()) {
+  <p role="status">Caricamento della settimana…</p>
+} @else if (report.error()) {
+  <p class="error" role="alert">{{ apiError(report.error()) }}</p>
+  <button type="button" class="button" (click)="report.reload()">Riprova</button>
+} @else if (report.hasValue()) {
+  @let week = report.value();
+  <section class="panel">
+    <div class="section-head">
+      <h2>Lavoro previsto</h2>
+      <span class="muted">{{ week.timezone }}</span>
+    </div>
+    <dl class="facts">
+      <div>
+        <dt>Stimati nella settimana</dt>
+        <dd>
+          {{ week.workload.estimated_minutes }} min
+          @if (week.workload.missing_estimates) {
+            · {{ week.workload.missing_estimates }} attività senza stima
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Effettivi nella settimana</dt>
+        <dd>
+          {{ week.workload.actual_minutes }} min
+          @if (week.workload.missing_actual) {
+            · {{ week.workload.missing_actual }} completate senza durata
+          }
+        </dd>
+      </div>
+    </dl>
+    <div class="week-days">
+      @for (day of week.days; track day.day) {
+        <article class="day">
+          <h3>{{ weekday(day.day) }}</h3>
+          <p>
+            Stimati <strong>{{ day.estimated_minutes }} min</strong>
+            @if (day.missing_estimates) {
+              <span class="muted"> · {{ day.missing_estimates }} senza stima</span>
+            }
+          </p>
+          <p>
+            Effettivi <strong>{{ day.actual_minutes }} min</strong>
+            @if (day.missing_actual) {
+              <span class="muted"> · {{ day.missing_actual }} completate senza durata</span>
+            }
+          </p>
+          @if (day.tasks.length) {
+            <ul class="compact">
+              @for (task of day.tasks; track task.id) {
+                <li>
+                  @if (task.visible) {
+                    <a [routerLink]="['/attivita', task.id]">{{ task.title }}</a>
+                  } @else {
+                    {{ task.title }}
+                  }
+                  <span class="muted">
+                    · {{ statuses[task.status] }}
+                    @if (task.estimated_minutes !== null) {
+                      · {{ task.estimated_minutes }} min stimati
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+            <a
+              routerLink="/attivita"
+              [queryParams]="{ planned_day: day.day, project_id: filters().project || null }"
+              >Filtra le attività del giorno</a
+            >
+          }
+        </article>
+      }
+    </div>
+  </section>
+  <div class="dashboard-grid">
+    <section class="panel">
+      <h2>Priorità da valutare</h2>
+      @if (week.priority.length) {
+        <ul class="compact">
+          @for (item of week.priority; track item.task_id) {
+            <li>
+              <a [routerLink]="['/attivita', item.task_id]">{{ item.title }}</a>
+              <ul>
+                @for (reason of item.reasons; track reason) {
+                  <li>{{ reasons[reason] }}</li>
+                }
+                @if (item.due_at) {
+                  <li>Scadenza registrata {{ showDate(item.due_at, week.timezone) }}</li>
+                }
+              </ul>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty-message">Nessuna priorità da valutare nel periodo.</p>
+      }
+    </section>
+    <section class="panel">
+      <h2>Blocchi di lavoro suggeriti</h2>
+      @if (week.blocks.length) {
+        <ul class="compact">
+          @for (block of week.blocks; track block.task_id) {
+            <li class="block-row">
+              <div>
+                <a [routerLink]="['/attivita', block.task_id]">{{ block.title }}</a>
+                <div class="muted">{{ weekday(block.day) }} · {{ block.minutes }} min</div>
+              </div>
+              <button
+                type="button"
+                class="button"
+                [disabled]="saving()"
+                [attr.aria-label]="'Pianifica ' + block.title"
+                (click)="confirm(block)"
+              >
+                Pianifica
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty-message">Nessun blocco suggerito per questa settimana.</p>
+      }
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Riepilogo settimanale</h2>
+    <dl class="facts">
+      <div>
+        <dt>Nuove</dt>
+        <dd>{{ week.totals.new }}</dd>
+      </div>
+      <div>
+        <dt>Completate</dt>
+        <dd>{{ week.totals.completed }}</dd>
+      </div>
+      <div>
+        <dt>Bloccate</dt>
+        <dd>{{ week.totals.blocked }}</dd>
+      </div>
+      <div>
+        <dt>Ancora aperte</dt>
+        <dd>{{ week.totals.open }}</dd>
+      </div>
+    </dl>
+    <p class="muted">
+      Le bloccate sono in attesa e rientrano tra le aperte. I minuti effettivi vengono conteggiati
+      nel giorno di completamento.
+    </p>
+    @if (week.projects.length) {
+      <ul class="compact">
+        @for (project of week.projects; track project.id) {
+          <li>
+            <strong>{{ project.name }}</strong> · {{ project.new }} nuove ·
+            {{ project.completed }} completate · {{ project.blocked }} bloccate ·
+            {{ project.open }} aperte
+          </li>
+        }
+      </ul>
+    }
+    <h3>Cronologia</h3>
+    @if (week.history.length) {
+      @if (week.history_total > week.history.length) {
+        <p class="muted">Ultimi {{ week.history.length }} di {{ week.history_total }} eventi.</p>
+      }
+      <ul class="compact">
+        @for (event of week.history; track $index) {
+          <li>
+            @if (event.visible) {
+              <a [routerLink]="['/attivita', event.task_id]">{{ event.title }}</a>
+            } @else {
+              {{ event.title }}
+            }
+            ·
+            {{ event.summary }}
+            <span class="muted"> · {{ showDate(event.timestamp, week.timezone) }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty-message">Nessun evento nella settimana.</p>
+    }
+  </section>
+  <section class="panel">
+    <div class="section-head">
+      <h2>Copertura delle fonti</h2>
+      <a routerLink="/impostazioni">Stato sincronizzazioni</a>
+    </div>
+    <p class="muted">
+      Il riepilogo conta le attività salvate nel registro locale. Le fonti esterne hanno copertura
+      parziale.
+    </p>
+    <ul class="compact">
+      @for (source of week.sources; track source.source) {
+        <li>
+          <strong>{{ sourceLabels[source.source] }}</strong> · {{ sourceStates[source.state] }}
+          @if (source.last_success) {
+            · {{ showDate(source.last_success, week.timezone) }}
+          }
+          @if (source.older_than_window) {
+            · La settimana inizia prima degli ultimi sette giorni
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

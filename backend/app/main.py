@@ -15,6 +15,7 @@ from app.api.health import router as health_router
 from app.api.imap import router as imap_router
 from app.api.inbox import router as inbox_router
 from app.api.mvp import router as mvp_router
+from app.api.planning import router as planning_router
 from app.api.tasks import router as tasks_router
 from app.api.teams import router as teams_router
 from app.core.config import Settings
@@ -93,4 +94,5 @@ def create_app(
     app.include_router(github_router)
     app.include_router(teams_router)
     app.include_router(mvp_router)
+    app.include_router(planning_router)
     return app

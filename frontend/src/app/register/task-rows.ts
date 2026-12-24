@@ -19,6 +19,9 @@ import { displayDate } from './dates';
                 <span class="tag">{{ label.name }}</span>
               }
             </p>
+            @if (waiting() && task.waiting_for) {
+              <p class="muted">In attesa di {{ task.waiting_for }}</p>
+            }
             @if (waiting() && task.blocked_reason) {
               <p class="waiting-reason">{{ task.blocked_reason }}</p>
             }

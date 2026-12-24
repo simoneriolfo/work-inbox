@@ -27,7 +27,7 @@ npm ci
 npm start
 ```
 
-Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0008` aggiunge Teams sintetico e conserva la coda e il registro esistenti.
+Aprire [Work Inbox](http://127.0.0.1:4200). In sviluppo Angular inoltra `/health` e `/api/` a FastAPI sulla porta 8000. Per arrestare l’app, usare Ctrl+C nei due terminali. SQLite rimane sul disco. Per aggiornare un’installazione precedente, fermare l’app, eseguire `uv run --locked alembic upgrade head` e riavviare. La revisione `0009` aggiunge la durata effettiva delle attività. Il campo resta vuoto sulle attività già presenti.
 
 ## Avvio con Docker Compose
 
@@ -73,7 +73,7 @@ curl --fail-with-body --include http://127.0.0.1:8000/health
 curl --fail-with-body --include http://127.0.0.1:4200/health
 ```
 
-Dopo la migrazione `0008`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
+Dopo la migrazione `0009`, le richieste restituiscono HTTP 200 con `{"status":"ok"}`. Un database indisponibile o con una revisione precedente produce HTTP 503. Per confrontare lo schema SQLite con i modelli, eseguire `uv run --locked alembic check` dalla directory `backend` dopo la migrazione.
 
 ## Flusso manuale e prova di accettazione
 
@@ -151,7 +151,7 @@ La sincronizzazione IMAP automatica richiede sia un intervallo valorizzato sia l
 
 ## Backup, ripristino ed export
 
-Dalla directory `backend`, con il database aggiornato alla revisione `0008`:
+Dalla directory `backend`, con il database aggiornato alla revisione `0009`:
 
 ```bash
 uv run --locked python -m app.services.storage preview
@@ -216,7 +216,7 @@ La prima acquisizione considera gli elementi aggiornati negli ultimi sette giorn
 
 ## Microsoft Teams in sola lettura
 
-Usa un database di prova come descritto nel flusso di accettazione, migra a `0008` e apri **Impostazioni → Microsoft Teams in sola lettura**.
+Usa un database di prova come descritto nel flusso di accettazione, migra con `uv run --locked alembic upgrade head` e apri **Impostazioni → Microsoft Teams in sola lettura**.
 
 1. Seleziona **Canale sintetico** e premi **Sincronizza Teams sintetico**. Sul database vuoto il risultato è di quattro messaggi recenti e due proposte, una dal messaggio iniziale e una dalla risposta. Il messaggio di otto giorni fa, le citazioni e la conversazione informativa non generano proposte.
 2. Apri **Inbox Teams** per vedere i riferimenti al thread e le proposte correlate. Ripeti la sincronizzazione e verifica zero nuove proposte. **Simula modifica** produce una nuova revisione che sostituisce la proposta precedente se era ancora da rivedere.
@@ -225,3 +225,16 @@ Usa un database di prova come descritto nel flusso di accettazione, migra a `000
 La simulazione acquisisce solo messaggi e risposte creati negli ultimi sette giorni. Il cursore per ambito considera le modifiche con cinque minuti di sovrapposizione, sempre entro la finestra. Le proposte richiedono revisione. I riferimenti dei thread sintetici sono locali.
 
 Il collegamento reale è segnato come non disponibile. La Fase 3 non usa credenziali, rete Microsoft, allegati o chiamate di scrittura. Prima di attivare un accesso reale occorre verificare registrazione e consenso nel tenant, ambiti autorizzati e rispetto della finestra anche lato lettura. Microsoft Graph indica `Chat.Read` per le chat e `ChannelMessage.Read.All` per i canali con permessi delegati. Per le chat consente un filtro temporale su `lastModifiedDateTime`, mentre l’elenco dei messaggi dei canali non offre un filtro per data. [Documentazione Graph per le chat](https://learn.microsoft.com/en-us/graph/api/chat-list-messages?view=graph-rest-1.0), [documentazione Graph per i canali](https://learn.microsoft.com/en-us/graph/api/channel-list-messages?view=graph-rest-1.0).
+
+## Settimana, priorità e ricontatti
+
+Per provare la Fase 4, avvia l’app con un database di prova separato e applica la migrazione `0009`.
+
+1. In **Attività**, crea un’attività sintetica con scadenza oggi e priorità P0. Nel dettaglio imposta la stima e lascia il giorno pianificato vuoto. In **Settimana**, verifica il motivo della priorità e scegli **Pianifica** su un blocco suggerito. Riapri l’attività per verificare che la data sia stata salvata.
+2. Crea un’attività in attesa, registra il motivo, il referente nel campo **In attesa di** e il ricontatto per oggi. In **Dashboard Oggi → Ricontatti da fare** deve apparire una sola volta, anche dopo più aggiornamenti. Posticipa il ricontatto o riprendi l’attività per farlo uscire dai promemoria.
+3. Completa un’attività pianificata con una durata effettiva diversa dalla stima. Il riepilogo mostra il carico per giorno e per settimana, gli eventi del registro, i conteggi per progetto e la copertura parziale delle fonti. Le attività completate senza durata sono conteggiate a parte.
+4. Filtra **Settimana** per progetto oppure apri **Filtra le attività del giorno**. In **Attività** puoi cercare anche per referente, richiedente o riferimento alla fonte.
+
+I periodi vanno da lunedì a domenica nel fuso dell’app. I conteggi usano le attività e la cronologia in SQLite. Una riapertura può far comparire la stessa attività tra le completate della settimana e tra le ancora aperte. Le bloccate sono le attività esplicitamente **In attesa** e rientrano tra le aperte. Il carico stimato segue il giorno pianificato. Il tempo effettivo è inserito a mano e attribuito all’ultimo completamento della settimana per attività. Titolo, progetto e durate riflettono i valori correnti del registro anche consultando una settimana precedente.
+
+I suggerimenti propongono giorno e durata dal lunedì al venerdì, tenendo conto del carico stimato di tutti i progetti. La capacità iniziale è 480 minuti al giorno ed è regolabile nella vista. La conferma salva una data locale dell’attività. Il promemoria per una data senza ora appare dal giorno indicato, mentre quello con ora appare quando l’orario è raggiunto. I promemoria sono visibili nella dashboard locale.

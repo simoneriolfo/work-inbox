@@ -94,6 +94,13 @@ class Task(Base):
     planned_at: Mapped[str | None] = mapped_column(String(32))
     follow_up_at: Mapped[str | None] = mapped_column(String(32))
     estimated_minutes: Mapped[int | None] = mapped_column(Integer)
+    actual_minutes: Mapped[int | None] = mapped_column(
+        Integer,
+        CheckConstraint(
+            "actual_minutes >= 0 AND actual_minutes <= 525600",
+            name="ck_task_actual_minutes",
+        ),
+    )
     created_at: Mapped[str] = mapped_column(String(32))
     updated_at: Mapped[str] = mapped_column(String(32))
     completed_at: Mapped[str | None] = mapped_column(String(32))

@@ -117,24 +117,39 @@ async def test_migration_preserves_existing_inbox_and_task_links(
     settings, migration_config
 ):
     command.upgrade(migration_config, "0007")
+    with sqlite3.connect(settings.database_path) as db:
+        db.execute("""
+            INSERT INTO task (id, title, status, priority,
+                created_at, updated_at, version)
+            VALUES (1, 'Attività preesistente', 'todo', 'P2',
+                    '2026-12-24T11:00:00+00:00', '2026-12-24T11:00:00+00:00', 1)
+        """)
+        db.execute("""
+            INSERT INTO source_item (id, kind, account_key, external_key, reference)
+            VALUES (1, 'email', 'mock', 'test-1', 'Email sintetica')
+        """)
+        db.execute("""
+            INSERT INTO source_revision (id, source_item_id, revision, subject, excerpt,
+                content_hash, source_date, captured_at, claimed_at,
+                attempt, state, provider_label, prompt_version)
+            VALUES (1, 1, 1, 'Richiesta sintetica', '', 'fixture', '2026-12-24',
+                    '2026-12-24T11:00:00+00:00', '2026-12-24T11:00:00+00:00',
+                    1, 'classified', 'mock', '1')
+        """)
+        db.execute("""
+            INSERT INTO task_source (task_id, source_item_id, revision_id,
+                relation_kind, linked_at)
+            VALUES (1, 1, 1, 'accepted', '2026-12-24T11:00:00+00:00')
+        """)
+    task_id = 1
     app = create_app(settings)
-    async with app.router.lifespan_context(app), client_for(app) as client:
-        assert (
-            await client.post("/api/inbox/simulate", json={"preset": "demo"})
-        ).status_code == 200
-        proposal = (await client.get("/api/inbox")).json()["items"][0]
-        accepted = await client.post(
-            f"/api/inbox/{proposal['id']}/accept",
-            json={"title": "Attività preesistente"},
-        )
-        assert accepted.status_code == 201
-        task_id = accepted.json()["task_id"]
     command.upgrade(migration_config, "head")
     with sqlite3.connect(settings.database_path) as db:
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
         assert db.execute("SELECT COUNT(*) FROM source_item").fetchone()[0] > 0
         assert db.execute("SELECT COUNT(*) FROM task_source").fetchone()[0] > 0
     async with app.router.lifespan_context(app), client_for(app) as client:
-        assert (await client.get(f"/api/tasks/{task_id}")).json()[
-            "title"
-        ] == "Attività preesistente"
+        task = (await client.get(f"/api/tasks/{task_id}")).json()
+        assert task["title"] == "Attività preesistente"
+        assert task["actual_minutes"] is None
+        assert task["sources"][0]["reference"] == "Email sintetica"

@@ -107,6 +107,7 @@ class TaskFields(Input):
     planned_at: Temporal | None = None
     follow_up_at: Temporal | None = None
     estimated_minutes: Annotated[int, Field(gt=0, le=525600)] | None = None
+    actual_minutes: Annotated[int, Field(ge=0, le=525600)] | None = None
     label_ids: list[Id] = Field(default_factory=list, max_length=100)
     dependency_ids: list[Id] = Field(default_factory=list, max_length=100)
 
@@ -199,6 +200,7 @@ class TaskDetail(TaskView):
     requester: str | None
     assignee: str | None
     estimated_minutes: int | None
+    actual_minutes: int | None
     created_at: str
     completed_at: str | None
     dependencies: list[TaskChoice]
@@ -220,3 +222,4 @@ class DashboardView(BaseModel):
     due_today: int
     focus: list[TaskView]
     waiting: list[TaskView]
+    follow_ups: list[TaskView]

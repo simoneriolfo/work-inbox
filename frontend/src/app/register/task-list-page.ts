@@ -29,6 +29,7 @@ const filterKeys = [
   'label_id',
   'due_from',
   'due_to',
+  'planned_day',
   'sort',
 ];
 

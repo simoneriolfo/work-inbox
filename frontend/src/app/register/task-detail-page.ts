@@ -141,6 +141,7 @@ export class TaskDetailPage {
         waiting_for: stringField(form, 'waiting_for') || null,
         blocked_reason: stringField(form, 'blocked_reason') || null,
         estimated_minutes: numberField(form, 'estimated_minutes'),
+        actual_minutes: numberField(form, 'actual_minutes'),
         due_at: dateField('due_at', task.due_at),
         planned_at: dateField('planned_at', task.planned_at),
         follow_up_at: dateField('follow_up_at', task.follow_up_at),

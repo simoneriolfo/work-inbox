@@ -1,5 +1,33 @@
 # Stato di Work Inbox
 
+## Fase 4 completata il 24 dicembre 2026
+
+**Settimana** mostra carico per giorno e settimana, stime, durate effettive, conteggi per progetto, cronologia e copertura delle fonti. **Dashboard Oggi** mostra un ricontatto per attività in attesa con data raggiunta. Le motivazioni di priorità usano la scadenza e la priorità registrate. Il blocco suggerito si salva dopo conferma esplicita e con controllo della versione dell’attività.
+
+| Componente | Risultato |
+|---|---|
+| `backend/app/services/planning.py` e `backend/app/api/planning.py` | Report da SQLite e suggerimenti deterministici in `GET /api/reports/weekly`. |
+| `backend/migrations/versions/0009_task_actual_minutes.py` | Durata effettiva facoltativa, separata dalla stima e inizialmente vuota per i record esistenti. |
+| `frontend/src/app/planning/` e registro | Vista Settimana, conferma dei blocchi, ricontatti con referente, filtro per giorno e ricerca estesa a persone e riferimenti. |
+
+### Scelte e limiti
+
+- La capacità di partenza è 480 minuti per giorno lavorativo e si regola nella vista. I suggerimenti tengono conto del carico stimato di tutti i progetti. La conferma salva una data, senza riservare un orario.
+- Le durate effettive sono manuali e attribuite all’ultimo completamento della settimana per attività. I conteggi storici degli stati derivano dalle transizioni. Titolo, progetto e durate riflettono i dati correnti del registro.
+- I ricontatti sono locali alla dashboard. La copertura delle fonti riflette gli ultimi sync registrati e Teams reale è segnato come non disponibile. Il collaudo ha usato attività e database sintetici separati.
+
+### Verifiche eseguite
+
+| Comando o procedura | Esito osservato |
+|---|---|
+| `pytest -q`, `ruff check .`, `ruff format --check .` | 38 test superati. Verificati conteggi ripetibili, stime e durate mancanti, ricontatti, precedenze e conferma con versione, archivio storico e confine settimanale all’ora legale. Lint e formato riusciti. |
+| `alembic upgrade 0008`, `alembic upgrade head`, `alembic current`, `alembic check` | `0009 (head)` su SQLite temporaneo e schema coerente. Il test di migrazione verifica anche la conservazione di attività, fonti e collegamenti. |
+| `npm run lint`, `npm test`, `npm run build` | 5 test superati. Lint e build riusciti. |
+| Avvio nativo, proxy e browser in loopback | `/health` riuscito. La settimana mostra 20 minuti stimati e 35 effettivi nel caso iniziale. Il blocco confermato compare nel filtro giornaliero. Verificati motivazione P0, un solo ricontatto dopo l’aggiornamento, copertura e layout a 390 px senza scorrimento orizzontale. |
+| Prova locale su SQLite con 500 attività e 500 eventi sintetici | Conteggi e carico attesi, 53 ms per una chiamata al servizio report in locale, esclusi HTTP e rendering. |
+
+La Fase 5 attende l’approvazione del titolare.
+
 ## Fase 3 completata il 24 dicembre 2026
 
 La revisione `0008` aggiunge Teams sintetico alla coda e al filtro delle attività. La simulazione di sola lettura limita l’acquisizione a messaggi e risposte degli ultimi sette giorni. Le richieste esplicite generano proposte da rivedere, con riferimenti locali e suggerimenti per thread. Acquisizione, revisioni e avanzamento del cursore usano una sola transazione.
@@ -15,7 +43,7 @@ Il pannello mostra accesso negato, quota e alternativa manuale. Il collegamento 
 | `npm run lint`, `npm test`, `npm run build` | Lint e build riusciti, 5 test superati. |
 | Browser su avvio locale | Backend disponibile, due proposte alla prima sincronizzazione, zero alla seconda, una nuova revisione dopo la modifica, accesso negato visibile e Inbox filtrata su Teams con riferimenti in comune. |
 
-La Fase 4 attende l’approvazione del titolare.
+Il titolare ha approvato la Fase 3 e autorizzato la Fase 4 con dati sintetici.
 
 ## Fase 2 completata il 24 dicembre 2026
 

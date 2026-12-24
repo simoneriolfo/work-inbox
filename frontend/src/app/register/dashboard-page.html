@@ -13,9 +13,12 @@
       </p>
     }
   </div>
-  <a class="button primary" routerLink="/attivita" [queryParams]="{ nuova: 'attivita' }">
-    Nuova attività
-  </a>
+  <div class="actions">
+    <a class="button" routerLink="/settimana">Apri settimana</a>
+    <a class="button primary" routerLink="/attivita" [queryParams]="{ nuova: 'attivita' }">
+      Nuova attività
+    </a>
+  </div>
 </div>
 
 @if (dashboard.isLoading()) {
@@ -70,6 +73,18 @@
       </p>
     }
   </section>
+  @let live = dashboard.value().current;
+  <section class="panel" aria-labelledby="follow-up-heading">
+    <div class="section-head">
+      <h2 id="follow-up-heading">Ricontatti da fare</h2>
+      <a routerLink="/attivita/in-attesa">Apri In attesa</a>
+    </div>
+    @if (live.follow_ups.length) {
+      <app-task-rows [tasks]="live.follow_ups" [zone]="live.timezone" [waiting]="true" />
+    } @else {
+      <p class="empty-message">Nessun ricontatto dovuto.</p>
+    }
+  </section>
   <section class="summary" aria-label="Attività per stato">
     @for (status of statusKeys; track status) {
       <a class="metric" routerLink="/attivita" [queryParams]="{ status }">
@@ -97,13 +112,10 @@
         <h2>In attesa</h2>
         <a routerLink="/attivita/in-attesa">Vedi tutte</a>
       </div>
-      @if (data.waiting.length) {
-        <app-task-rows
-          [tasks]="data.waiting"
-          [zone]="data.timezone"
-          [waiting]="true"
-          [waiting]="true"
-        />
+      @if (routineWaiting().length) {
+        <app-task-rows [tasks]="routineWaiting()" [zone]="data.timezone" [waiting]="true" />
+      } @else if (data.waiting.length) {
+        <p class="empty-message">Le attività da ricontattare sono elencate sopra.</p>
       } @else {
         <p class="empty-message">Nessuna attività in attesa.</p>
       }

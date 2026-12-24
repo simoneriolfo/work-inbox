@@ -66,6 +66,7 @@ export interface TaskDetail extends Task {
   requester: string | null;
   assignee: string | null;
   estimated_minutes: number | null;
+  actual_minutes: number | null;
   created_at: string;
   completed_at: string | null;
   dependencies: TaskChoice[];
@@ -94,6 +95,7 @@ export interface Dashboard {
   due_today: number;
   focus: Task[];
   waiting: Task[];
+  follow_ups: Task[];
 }
 
 const errors: Record<string, string> = {

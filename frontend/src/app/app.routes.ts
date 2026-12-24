@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { WeekPage } from './planning/week-page';
 import { InboxPage } from './inbox/inbox-page';
 import { DashboardPage } from './register/dashboard-page';
 import { ProjectsPage } from './register/projects-page';
@@ -10,6 +11,7 @@ import { ImapPage } from './imap/imap-page';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'dashboard', title: 'Dashboard | Work Inbox', component: DashboardPage },
+  { path: 'settimana', title: 'Settimana | Work Inbox', component: WeekPage },
   { path: 'inbox', title: 'Inbox | Work Inbox', component: InboxPage },
   {
     path: 'attivita/in-attesa',

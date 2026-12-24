@@ -36,6 +36,12 @@ export class DashboardPage {
     const data = this.dashboard.value();
     return data?.drafts.find((draft) => draft.slot === this.selection());
   });
+  protected readonly routineWaiting = computed(() => {
+    if (!this.dashboard.hasValue()) return [];
+    const live = this.dashboard.value().current;
+    const due = new Set(live.follow_ups.map(({ id }) => id));
+    return (this.selected()?.snapshot ?? live).waiting.filter(({ id }) => !due.has(id));
+  });
   protected readonly imapStates: Record<SourceState, string> = {
     disabled: 'Disattivata',
     never: 'Mai sincronizzata',

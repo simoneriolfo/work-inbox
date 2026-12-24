@@ -92,6 +92,16 @@
                 max="525600"
                 [value]="task.estimated_minutes ?? ''"
             /></label>
+            <label>
+              Durata effettiva in minuti
+              <input
+                name="actual_minutes"
+                type="number"
+                min="0"
+                max="525600"
+                [value]="task.actual_minutes ?? ''"
+              />
+            </label>
             <label
               >Richiedente<input name="requester" maxlength="120" [value]="task.requester ?? ''"
             /></label>
@@ -234,6 +244,12 @@
             <div>
               <dt>Stima</dt>
               <dd>{{ task.estimated_minutes }} min</dd>
+            </div>
+          }
+          @if (task.actual_minutes !== null) {
+            <div>
+              <dt>Durata effettiva</dt>
+              <dd>{{ task.actual_minutes }} min</dd>
             </div>
           }
           @if (task.completed_at) {

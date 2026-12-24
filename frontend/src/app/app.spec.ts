@@ -22,7 +22,7 @@ describe('Work Inbox', () => {
     TestBed.inject(HttpTestingController).verify();
   });
 
-  it('navigates through the five sections and identifies the current page', async () => {
+  it('navigates through the main sections and identifies the current page', async () => {
     const fixture = TestBed.createComponent(App);
     const host: HTMLElement = fixture.nativeElement;
     TestBed.inject(HttpTestingController).expectOne('/health').flush({ status: 'ok' });
@@ -31,6 +31,7 @@ describe('Work Inbox', () => {
     const links = Array.from(host.querySelectorAll('nav a'));
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       'Dashboard',
+      'Settimana',
       'Inbox',
       'Attività',
       'Progetti',
@@ -64,11 +65,30 @@ describe('Work Inbox', () => {
               due_today: 0,
               focus: [],
               waiting: [],
+              follow_ups: [],
               pending: 0,
               new_items: 0,
               imap: { state: 'disabled', last_success: null },
             },
             drafts: [],
+          },
+          '/api/reports/weekly': {
+            timezone: 'Europe/Rome',
+            week_start: '2026-12-21',
+            days: [],
+            workload: {
+              estimated_minutes: 0,
+              missing_estimates: 0,
+              actual_minutes: 0,
+              missing_actual: 0,
+            },
+            totals: { new: 0, completed: 0, blocked: 0, open: 0 },
+            projects: [],
+            history: [],
+            history_total: 0,
+            priority: [],
+            blocks: [],
+            sources: [],
           },
           '/api/tasks': { items: [], total: 0 },
           '/api/projects': [],

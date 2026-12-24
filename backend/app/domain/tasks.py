@@ -35,3 +35,12 @@ TRANSITIONS = {
     TaskStatus.DONE: (TaskStatus.TODO,),
     TaskStatus.CANCELLED: (TaskStatus.TODO,),
 }
+
+
+STATUS_LABELS = {
+    TaskStatus.TODO: "Da fare",
+    TaskStatus.IN_PROGRESS: "In corso",
+    TaskStatus.WAITING: "In attesa",
+    TaskStatus.DONE: "Completata",
+    TaskStatus.CANCELLED: "Annullata",
+}

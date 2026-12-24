@@ -24,8 +24,15 @@ from app.api.schemas import (
 )
 from app.db.inbox import SourceItem, TaskSource
 from app.db.models import Label, Task, TaskEvent, task_dependency
-from app.domain.tasks import OPEN_STATUSES, TRANSITIONS, Priority, TaskStatus
+from app.domain.tasks import (
+    OPEN_STATUSES,
+    STATUS_LABELS,
+    TRANSITIONS,
+    Priority,
+    TaskStatus,
+)
 from app.inbox.source import native_github_link
+from app.services.planning import follow_ups
 from app.services.task_register import (
     apply_fields,
     begin_write,
@@ -40,13 +47,6 @@ router = APIRouter(prefix="/api")
 
 ACTIVE_TASK = Task.deleted_at.is_(None)
 LIST_OPTIONS = (selectinload(Task.project), selectinload(Task.labels))
-STATUS_LABELS = {
-    TaskStatus.TODO: "Da fare",
-    TaskStatus.IN_PROGRESS: "In corso",
-    TaskStatus.WAITING: "In attesa",
-    TaskStatus.DONE: "Completata",
-    TaskStatus.CANCELLED: "Annullata",
-}
 
 
 def view_fields(task: Task) -> dict:
@@ -72,6 +72,7 @@ def detail(task: Task) -> TaskDetail:
         requester=task.requester,
         assignee=task.assignee,
         estimated_minutes=task.estimated_minutes,
+        actual_minutes=task.actual_minutes,
         created_at=task.created_at,
         completed_at=task.completed_at,
         dependencies=task.dependencies,
@@ -108,6 +109,7 @@ class TaskQuery(Input):
     label_id: Id | None = None
     due_from: date | None = None
     due_to: date | None = None
+    planned_day: date | None = None
     source: Literal["manual", "email", "github", "teams"] | None = None
     sort: Literal["updated", "due", "priority", "follow_up"] = "updated"
     limit: int = Query(default=30, ge=1, le=100)
@@ -148,6 +150,11 @@ def tasks(filters: Annotated[TaskQuery, Query()], db: Db, zone: AppZone):
             or_(
                 contains(Task.title),
                 contains(Task.description),
+                contains(Task.requester),
+                contains(Task.waiting_for),
+                Task.source_links.any(
+                    TaskSource.item.has(contains(SourceItem.reference))
+                ),
                 Task.events.any(contains(TaskEvent.note)),
             )
         )
@@ -176,6 +183,11 @@ def tasks(filters: Annotated[TaskQuery, Query()], db: Db, zone: AppZone):
         criteria.append(due_day >= filters.due_from.isoformat())
     if filters.due_to:
         criteria.append(due_day <= filters.due_to.isoformat())
+
+    if filters.planned_day:
+        criteria.append(
+            func.local_day(Task.planned_at, zone.key) == filters.planned_day.isoformat()
+        )
 
     due_order = date_order(Task.due_at, zone)
     order = {
@@ -359,4 +371,8 @@ def dashboard_snapshot(db, zone, now):
         due_today=counts[1],
         focus=[TaskView(**view_fields(task)) for task in focus],
         waiting=[TaskView(**view_fields(task)) for task in waiting],
+        follow_ups=[
+            TaskView(**view_fields(task))
+            for task in follow_ups(db, now.astimezone(zone))
+        ],
     )

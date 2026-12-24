@@ -81,13 +81,17 @@
 
 <form class="panel filters" (submit)="filter($event)">
   <div class="form-grid">
+    <label>
+      Giorno pianificato
+      <input type="date" name="planned_day" [value]="query().get('planned_day') ?? ''" />
+    </label>
     <label class="search"
       >Cerca
       <input
         type="search"
         name="q"
         maxlength="160"
-        placeholder="Titolo, descrizione o nota"
+        placeholder="Titolo, persone, nota o riferimento"
         [value]="query().get('q') ?? ''"
       />
     </label>
