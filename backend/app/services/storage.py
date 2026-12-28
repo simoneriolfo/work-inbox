@@ -9,6 +9,9 @@ from contextlib import closing, contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+
 from app.api.health import REQUIRED_REVISION
 from app.core.config import Settings
 
@@ -20,14 +23,25 @@ def readonly(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)
 
 
-def verify(connection: sqlite3.Connection) -> None:
-    revision = connection.execute("SELECT version_num FROM alembic_version").fetchall()
-    if revision != [(REQUIRED_REVISION,)]:
+def revisions_for_copy(previous_schema: bool) -> set[str]:
+    if not previous_schema:
+        return {REQUIRED_REVISION}
+    config = Config(Path(__file__).resolve().parents[2] / "alembic.ini")
+    scripts = ScriptDirectory.from_config(config)
+    return {entry.revision for entry in scripts.walk_revisions()}
+
+
+def verify(connection: sqlite3.Connection, revisions: set[str]) -> str:
+    connection.execute("PRAGMA trusted_schema=OFF")
+    rows = connection.execute("SELECT version_num FROM alembic_version").fetchall()
+    if len(rows) != 1 or rows[0][0] not in revisions:
         raise ValueError("schema")
+    revision = rows[0][0]
     if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
         raise ValueError("integrity")
     if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
         raise ValueError("foreign keys")
+    return revision
 
 
 @contextmanager
@@ -44,14 +58,16 @@ def output_file(destination: Path):
         os.link(temporary, destination)
 
 
-def copy_database(source: Path, destination: Path) -> None:
+def copy_database(
+    source: Path, destination: Path, *, previous_schema: bool = False
+) -> None:
+    revisions = revisions_for_copy(previous_schema)
     with closing(readonly(source)) as origin, output_file(destination) as temporary:
         origin.execute("BEGIN")
-        # A restore never trusts an external file's schema or integrity.
-        verify(origin)
+        revision = verify(origin, revisions)
         with closing(sqlite3.connect(temporary)) as copy:
             origin.backup(copy)
-            verify(copy)
+            verify(copy, {revision})
 
 
 def export_tasks(source: Path, destination: Path, kind: str) -> int:
@@ -122,12 +138,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Backup, ripristino ed export locali")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("preview")
-    sub.add_parser("backup").add_argument(
-        "--directory", type=Path, default=Path("backups")
-    )
+    backup = sub.add_parser("backup")
+    backup.add_argument("--directory", type=Path, default=Path("backups"))
     restore = sub.add_parser("restore")
     restore.add_argument("backup", type=Path)
     restore.add_argument("destination", type=Path)
+    for command in (backup, restore):
+        command.add_argument(
+            "--previous-schema",
+            action="store_true",
+            help="Accetta anche revisioni precedenti note.",
+        )
     export = sub.add_parser("export")
     export.add_argument("kind", choices=("json", "csv"))
     export.add_argument("destination", type=Path)
@@ -141,10 +162,12 @@ def main() -> int:
         if args.action == "backup":
             directory = backup_directory(args.directory)
             destination = directory / f"work-inbox-{now:%Y%m%dT%H%M%S%fZ}.sqlite3"
-            copy_database(source, destination)
+            copy_database(source, destination, previous_schema=args.previous_schema)
             print(f"Backup verificato in {destination}")
         elif args.action == "restore":
-            copy_database(args.backup, args.destination)
+            copy_database(
+                args.backup, args.destination, previous_schema=args.previous_schema
+            )
             print(f"Copia verificata in {args.destination}")
         elif args.action == "export":
             count = export_tasks(source, args.destination, args.kind)

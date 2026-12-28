@@ -1,3 +1,6 @@
+<a class="skip-link" href="#main-content" (click)="$event.preventDefault(); mainContent.focus()">
+  Vai al contenuto
+</a>
 <div class="layout">
   <aside class="sidebar">
     <a class="brand" routerLink="/dashboard">
@@ -34,7 +37,7 @@
       </p>
     </header>
 
-    <main>
+    <main #mainContent id="main-content" tabindex="-1">
       <router-outlet />
     </main>
   </div>

@@ -1,3 +1,19 @@
+.skip-link {
+  position: fixed;
+  z-index: 1;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #16302b;
+  color: #fff;
+  border-radius: 0.5rem;
+  transform: translateY(calc(-100% - 1rem));
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
 .layout {
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr);

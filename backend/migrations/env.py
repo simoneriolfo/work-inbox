@@ -19,7 +19,7 @@ def run_migrations() -> None:
             context.run_migrations()
         return
 
-    database_path.parent.mkdir(parents=True, exist_ok=True)
+    database_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     try:
         with engine.connect() as connection:
             # SQLite requires checks to be disabled outside the transaction

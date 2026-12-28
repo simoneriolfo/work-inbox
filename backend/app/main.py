@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.catalog import router as catalog_router
+from app.api.dependencies import is_local_request
 from app.api.github import router as github_router
 from app.api.health import router as health_router
 from app.api.imap import router as imap_router
@@ -45,7 +46,14 @@ def create_app(
             finally:
                 engine.dispose()
 
-    app = FastAPI(title="Work Inbox", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(
+        title="Work Inbox",
+        version="1.0.0",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.state.timezone = settings.timezone
     app.state.scheduler_error = False
@@ -61,11 +69,17 @@ def create_app(
 
     @app.middleware("http")
     async def protect_local_responses(request: Request, call_next):
-        response = await call_next(request)
-        if request.url.path.startswith("/api/"):
-            response.headers["Cache-Control"] = "no-store"
-            response.headers["X-Content-Type-Options"] = "nosniff"
-            response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+        if not request.url.path.startswith("/api/"):
+            return await call_next(request)
+        if not is_local_request(request):
+            response = JSONResponse(
+                status_code=403, content={"detail": "invalid_origin"}
+            )
+        else:
+            response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
         return response
 
     @app.exception_handler(RequestValidationError)

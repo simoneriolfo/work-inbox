@@ -1,5 +1,27 @@
 # Stato di Work Inbox
 
+## Fase 5 completata il 24 dicembre 2026
+
+Rilascio locale **v1.0.0**, schema SQLite `0009`. Il [changelog](CHANGELOG.md) raccoglie funzionalità e limiti. Il [README](README.md) descrive aggiornamento, recupero e prima prova operativa.
+
+- L’API rifiuta letture e scritture browser da origini differenti. I nuovi file SQLite sono creati con permessi `0600`. I parametri SQL sono omessi dai messaggi SQLAlchemy. I comandi di import reale mantengono conferma interattiva, TLS e sola lettura. Le risposte di errore di validazione non mostrano i valori del payload.
+- Backup e ripristino possono copiare anche una revisione precedente riconosciuta. Verificano integrità e chiavi esterne e pubblicano solo in una destinazione nuova. La retention continua a seguire le impostazioni del registro e il comando esplicito per la rimozione dei backup.
+- Il collegamento **Vai al contenuto** porta il focus alla sezione principale. I lockfile e i manifest indicano la versione 1.0.0.
+
+### Verifiche eseguite
+
+| Comando o procedura | Esito osservato |
+|---|---|
+| `uv sync --locked` in un ambiente nuovo, `pytest -q`, Ruff | 40 test superati e lint/formato riusciti. Verificati 500 attività ed eventi sintetici, aggiornamento, replay dopo riavvio, richieste da altre origini, errori privi del valore immesso e permessi `0600`. |
+| `npm ci`, `npm run lint`, `npm test`, `npm run build` | Installazione da lockfile riuscita, 5 test superati, lint e build riusciti. |
+| CLI `storage backup --previous-schema`, `storage restore --previous-schema`, `alembic upgrade head`, `alembic check` | Copia di una revisione `0008` su un nuovo file, migrazione a `0009`, schema coerente e permessi `0600`. |
+| Avvio nativo e browser | Backend raggiungibile. Proposta sintetica confermata nell’Inbox e visibile nel briefing e nella cronologia. Focus spostato al contenuto con Invio. Verificata assenza di scorrimento orizzontale a 1280 e 390 px. |
+| Compose su progetto e volume sintetici | Il resolver della build standard non risolveva PyPI. Con l’override documentato, build e avvio riusciti. `/health`, creazione attività e persistenza dopo riavvio verificati. Volume di collaudo rimosso. |
+
+### Uso operativo
+
+La prova reale di email e GitHub si avvia dal terminale del titolare. Email legge oggetto e data di ricezione in INBOX negli ultimi sette giorni. GitHub legge un repository autorizzato per volta. Teams resta sintetico finché non è disponibile un connettore Graph configurato per il tenant, gli ambiti concordati e la finestra approvata. Il collaudo non ha usato credenziali, sorgenti reali o il database operativo preesistente.
+
 ## Fase 4 completata il 24 dicembre 2026
 
 **Settimana** mostra carico per giorno e settimana, stime, durate effettive, conteggi per progetto, cronologia e copertura delle fonti. **Dashboard Oggi** mostra un ricontatto per attività in attesa con data raggiunta. Le motivazioni di priorità usano la scadenza e la priorità registrate. Il blocco suggerito si salva dopo conferma esplicita e con controllo della versione dell’attività.
@@ -26,7 +48,7 @@
 | Avvio nativo, proxy e browser in loopback | `/health` riuscito. La settimana mostra 20 minuti stimati e 35 effettivi nel caso iniziale. Il blocco confermato compare nel filtro giornaliero. Verificati motivazione P0, un solo ricontatto dopo l’aggiornamento, copertura e layout a 390 px senza scorrimento orizzontale. |
 | Prova locale su SQLite con 500 attività e 500 eventi sintetici | Conteggi e carico attesi, 53 ms per una chiamata al servizio report in locale, esclusi HTTP e rendering. |
 
-La Fase 5 attende l’approvazione del titolare.
+Il titolare ha approvato la Fase 4 e autorizzato la Fase 5.
 
 ## Fase 3 completata il 24 dicembre 2026
 

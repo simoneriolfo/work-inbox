@@ -1,8 +1,8 @@
-# Work Inbox
+# Work Inbox v1.0.0
 
 Work Inbox è un’applicazione locale per organizzare richieste di lavoro e attività personali. Il registro comprende attività, progetti, etichette, dashboard e vista In attesa. La Fase 1B aggiunge l’Inbox con esempi sintetici, classificazione simulata e revisione delle proposte. Il database SQLite parte vuoto. L’importazione IMAP reale si avvia esplicitamente dal terminale.
 
-Gli esiti delle verifiche sono in [STATUS.md](STATUS.md). I riferimenti di progetto sono [requisiti](REQUISITI.md), [architettura](ARCHITETTURA.md), [piano di sviluppo](PIANO_SVILUPPO_CODEX.md) e [istruzioni di sviluppo](AGENTS.md).
+Le modifiche di rilascio sono nel [CHANGELOG.md](CHANGELOG.md). Gli esiti delle verifiche sono in [STATUS.md](STATUS.md). I riferimenti di progetto sono [requisiti](REQUISITI.md), [architettura](ARCHITETTURA.md), [piano di sviluppo](PIANO_SVILUPPO_CODEX.md) e [istruzioni di sviluppo](AGENTS.md).
 
 ## Avvio locale
 
@@ -168,7 +168,7 @@ Conserva backup ed export in una directory privata e fuori da Git. I backup poss
 uv run --locked python -m app.services.storage restore backups/work-inbox-ESEMPIO.sqlite3 backups/ripristino-prova.sqlite3
 ```
 
-Per aprire la copia, avvia un’istanza locale puntando `WORK_INBOX_DATABASE_PATH` al file ripristinato. Il comando rifiuta destinazioni esistenti e backup con schema diverso da quello corrente.
+Per aprire la copia, avvia un’istanza locale puntando `WORK_INBOX_DATABASE_PATH` al file ripristinato. Il comando rifiuta destinazioni esistenti. Per ripristinare una revisione precedente riconosciuta usa la procedura di recupero qui sotto.
 
 La conservazione delle bozze e quella dei backup sono configurabili separatamente in **Impostazioni**. Lascia vuoto per conservarli senza scadenza. Le bozze scadute sono rimosse dal controllo periodico. Per i backup, `uv run --locked python -m app.services.storage prune` mostra il conteggio dei file scaduti e `prune --apply` li rimuove dalla directory di backup. La conservazione automatica della Fase 1D riguarda le bozze, mentre attività e fonti restano nel registro.
 
@@ -188,8 +188,9 @@ Ferma il backend prima della migrazione. Da `backend/`, aggiornalo e, dopo il te
 
 ```bash
 uv run --locked alembic upgrade head
-uv run --locked python -m app.imap.dry_run --approved --host mail.cimafoundation.org
-uv run --locked python -m app.imap.import_real --approved --host mail.cimafoundation.org
+read -r -p "Server DNS IMAP approvato: " work_inbox_imap_host
+uv run --locked python -m app.imap.dry_run --approved --host "$work_inbox_imap_host"
+uv run --locked python -m app.imap.import_real --approved --host "$work_inbox_imap_host"
 ```
 
 Per l’importazione digita `IMPORTA` al prompt, poi inserisci account e password nel terminale. Le credenziali non sono salvate e l’account è rappresentato in SQLite da un identificatore derivato. Il comando non stampa oggetti o date. Non acquisisce corpi, indirizzi o allegati e non usa Ollama o servizi remoti per la classificazione.
@@ -238,3 +239,42 @@ Per provare la Fase 4, avvia l’app con un database di prova separato e applica
 I periodi vanno da lunedì a domenica nel fuso dell’app. I conteggi usano le attività e la cronologia in SQLite. Una riapertura può far comparire la stessa attività tra le completate della settimana e tra le ancora aperte. Le bloccate sono le attività esplicitamente **In attesa** e rientrano tra le aperte. Il carico stimato segue il giorno pianificato. Il tempo effettivo è inserito a mano e attribuito all’ultimo completamento della settimana per attività. Titolo, progetto e durate riflettono i valori correnti del registro anche consultando una settimana precedente.
 
 I suggerimenti propongono giorno e durata dal lunedì al venerdì, tenendo conto del carico stimato di tutti i progetti. La capacità iniziale è 480 minuti al giorno ed è regolabile nella vista. La conferma salva una data locale dell’attività. Il promemoria per una data senza ora appare dal giorno indicato, mentre quello con ora appare quando l’orario è raggiunto. I promemoria sono visibili nella dashboard locale.
+
+## Aggiornamento e recupero
+
+Ferma il backend prima di aggiornare SQLite. Da `backend/`, identifica il database in uso e mantieni lo stesso percorso in tutti i comandi. Se l’app usa già un file esistente, verifica che sia personale e che i permessi di file e directory siano privati. I file SQLite creati da Work Inbox hanno permessi `0600`. La migrazione crea la directory di destinazione con permessi `0700` se manca.
+
+Se esiste un database, crea una copia verificata prima di aggiornarlo. `--previous-schema` accetta anche le revisioni precedenti riconosciute dalle migrazioni locali.
+
+```bash
+uv run --locked python -m app.services.storage backup --previous-schema
+uv run --locked alembic upgrade head
+uv run --locked alembic current
+```
+
+Se la migrazione fallisce, conserva il file originale e ripristina il backup in un file nuovo. Sostituisci il nome di esempio con il percorso restituito dal comando di backup.
+
+```bash
+uv run --locked python -m app.services.storage restore --previous-schema backups/work-inbox-ESEMPIO.sqlite3 backups/recupero.sqlite3
+export WORK_INBOX_DATABASE_PATH="$PWD/backups/recupero.sqlite3"
+uv run --locked alembic upgrade head
+uv run --locked alembic check
+```
+
+Avvia il backend sulla copia e verifica `/health`, attività e fonti. Puoi mantenere la copia come database operativo impostando lo stesso percorso agli avvii successivi. La copia contiene i dati del registro, quindi va conservata come il database originale.
+
+## Prima prova operativa
+
+Usa un database dedicato per tenere separati i dati operativi dalla prova sintetica. Nei terminali che eseguono il backend o un import, parti da `backend/` e imposta lo stesso percorso. Dopo la migrazione, avvia entrambi i servizi come nella sezione [Avvio locale](#avvio-locale). Se il backend è già avviato con questo percorso, per l’import basta esportare la stessa variabile nel terminale.
+
+```bash
+umask 077
+export WORK_INBOX_DATABASE_PATH="$PWD/data/operativo.sqlite3"
+uv run --locked alembic upgrade head
+```
+
+- **Email aziendale**. Esegui il [diagnostico IMAP e poi l’importazione](#importare-gli-oggetti-della-casella-aziendale) dal terminale. La lettura è limitata a INBOX, agli ultimi sette giorni e a oggetto e data di ricezione, senza tetto complessivo di messaggi. Esamina le proposte in **Inbox → Email**.
+- **GitHub**. Esegui il [dry-run GitHub](#accesso-reale-facoltativo) su un repository autorizzato. Se riesce, ripeti il comando senza `--dry-run` e apri **Inbox → GitHub**. Per contenere la prima importazione puoi usare il criterio `assigned` o `mentioned` con il tuo login.
+- **Microsoft Teams**. La versione 1.0.0 riporta **Collegamento reale non disponibile**. Per il primo collegamento servono una app Microsoft Graph consentita nel tenant e una chat o un canale esplicitamente autorizzati. Per una singola chat Graph documenta il filtro sulle modifiche negli ultimi sette giorni e il permesso delegato `Chat.Read`. Per un canale va verificato un endpoint approvato che rispetti anche il limite di lettura. Nel frattempo è disponibile **Inserisci una nota manuale**. [Permessi e filtri Graph per le chat](https://learn.microsoft.com/en-us/graph/api/chat-list-messages?view=graph-rest-1.0) · [Permessi e filtri Graph per i canali](https://learn.microsoft.com/en-us/graph/api/channel-list-messages?view=graph-rest-1.0)
+
+Inserisci password e token solo quando il terminale li chiede. Dopo un import, verifica lo stato in **Impostazioni**, rivedi e conferma le proposte nell’**Inbox**, quindi apri **Settimana** per pianificare le attività confermate. IMAP e GitHub non richiedono che il frontend sia avviato durante l’importazione.

@@ -11,14 +11,16 @@ def get_session(request: Request) -> Iterator[Session]:
         yield session
 
 
-def require_local_write(request: Request) -> None:
+def is_local_request(request: Request) -> bool:
     origin = request.headers.get("origin")
     host = request.headers.get("host")
-    if (
-        request.headers.get("x-work-inbox") != "1"
-        or (origin is not None and origin != f"http://{host}")
-        or request.headers.get("sec-fetch-site") not in (None, "same-origin", "none")
-    ):
+    return (origin is None or origin == f"http://{host}") and (
+        request.headers.get("sec-fetch-site") in (None, "same-origin", "none")
+    )
+
+
+def require_local_write(request: Request) -> None:
+    if request.headers.get("x-work-inbox") != "1" or not is_local_request(request):
         raise HTTPException(403, detail="invalid_origin")
 
     if request.method in {"POST", "PATCH"}:
